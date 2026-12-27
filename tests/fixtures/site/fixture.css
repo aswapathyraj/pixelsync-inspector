@@ -1,0 +1,198 @@
+:root {
+  --aurora-bg: #0b0d0f;
+  --aurora-surface: #14171a;
+  --aurora-line: #262b30;
+  --aurora-text: #e9ecef;
+  --aurora-muted: #9ba3ab;
+  --aurora-signal: #00e5a0;
+  --aurora-forest: #007a50;
+  --aurora-violet: #a78bfa;
+  --aurora-radius: 16px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--aurora-bg);
+  color: var(--aurora-text);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  line-height: 1.6;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 32px;
+  border-bottom: 1px solid var(--aurora-line);
+}
+
+.brand {
+  color: var(--aurora-text);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.site-header nav {
+  display: flex;
+  gap: 20px;
+}
+
+.site-header nav a {
+  color: var(--aurora-muted);
+  text-decoration: none;
+}
+
+.site-header nav a:hover {
+  color: var(--aurora-signal);
+}
+
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 48px 32px 72px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: var(--aurora-signal);
+  font-family: ui-monospace, 'Cascadia Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.hero h1 {
+  margin: 0;
+  max-width: 14ch;
+  font-size: clamp(36px, 6vw, 56px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.lead {
+  max-width: 56ch;
+  margin: 16px 0 0;
+  color: var(--aurora-muted);
+  font-size: 18px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.button-primary,
+.button-secondary {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.button-primary {
+  border: 1px solid transparent;
+  background: var(--aurora-signal);
+  color: #00261a;
+}
+
+.button-secondary {
+  border: 1px solid var(--aurora-line);
+  background: transparent;
+  color: var(--aurora-text);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-top: 48px;
+}
+
+.card {
+  padding: 24px;
+  border: 1px solid var(--aurora-line);
+  border-radius: var(--aurora-radius);
+  background: var(--aurora-surface);
+}
+
+.card h2 {
+  margin: 16px 0 8px;
+  font-size: 20px;
+}
+
+.card p {
+  margin: 0;
+  color: var(--aurora-muted);
+  font-size: 14px;
+}
+
+.swatch {
+  display: block;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.swatch-signal {
+  background: var(--aurora-signal);
+}
+
+.swatch-forest {
+  background: var(--aurora-forest);
+}
+
+.swatch-violet {
+  background: var(--aurora-violet);
+}
+
+.type-sample {
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--aurora-line);
+}
+
+.type-sample h2 {
+  margin: 0 0 16px;
+  font-size: 24px;
+}
+
+.display-sample {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.body-sample {
+  margin: 8px 0 16px;
+  color: var(--aurora-muted);
+}
+
+.mono-sample {
+  display: inline-block;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--aurora-surface);
+  color: var(--aurora-signal);
+  font-family: ui-monospace, 'Cascadia Mono', monospace;
+  font-size: 14px;
+}

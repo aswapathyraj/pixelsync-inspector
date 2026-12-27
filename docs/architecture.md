@@ -208,3 +208,14 @@ Architecture choices and trade-offs are recorded in [docs/ADR/](ADR/):
 - [0004 — Versioned storage and settings](ADR/0004-versioned-storage-and-settings.md)
 - [0005 — Design system, themes, and accessibility](ADR/0005-design-system-and-accessibility.md)
 - [0006 — Testing strategy](ADR/0006-testing-strategy.md)
+
+## Phase 2 — Element inspector
+
+Phase 2 adds the inspector on top of the Phase 1 session runtime:
+
+- **Content**: `element-registry.ts` assigns opaque `el_` IDs; `dom-candidates.ts` resolves picker targets; `dom-snapshot.ts` builds bounded snapshots (DOM path, ancestry, attributes, text preview, rect, box model, curated computed styles); `selection-overlay.ts` renders hover/selection boxes in a Shadow DOM host; `element-inspector.ts` owns picker/selection state and page listeners; `command-handler.ts` validates active lease and dispatches content commands.
+- **Messages**: panel commands `inspector/start-picker|stop-picker|step-picker|confirm-picker|inspect-element|clear-selection`; content commands `content/*` equivalents; content report `content/report-selection`; panel event `inspector/selection`.
+- **Background**: `SessionManager` routes inspector commands to the owning session's tab, forwards authenticated selection reports as panel events, passes through `ELEMENT_DETACHED`, and retires sessions on other content failures.
+- **Panel**: `PanelInspectorPort` + `ElementInspectorService` manage busy/selection state; `InspectorView` renders picker controls, candidate status, ancestry/attributes/box model/computed-style details.
+
+The DOM is never read by the panel; the panel receives only validated snapshots.

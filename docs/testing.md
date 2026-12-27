@@ -132,3 +132,11 @@ The automated E2E suite drives the extension as a normal extension tab with a fi
 - [ ] Network tab shows no requests to remote origins while connecting, navigating, or switching themes.
 
 Automated evidence (Playwright Chromium, fixture pages) and this pending manual checklist are summarized in the [Phase 1 gate report](phase-1-gate-report.md).
+
+## Phase 2 additions
+
+Phase 2 added inspector-focused coverage:
+
+- Unit: `tests/unit/core/element-inspection.test.ts`, `tests/unit/core/element-contracts.test.ts`, `tests/unit/content/dom-candidates.test.ts`, `tests/unit/content/element-registry.test.ts`, `tests/unit/content/dom-snapshot.test.ts`, `tests/unit/content/command-handler.test.ts`, and inspector routing in `tests/unit/background/session-manager.inspector.test.ts`.
+- E2E: inspector selection/clearance/keyboard flow, panel-close cleanup, overflow/axe at 320/600, and screenshots `docs/screenshots/inspector-selected-320.png` / `inspector-selected-600.png`.
+- Full verify on 2026-12-27: `pnpm verify` passed; `vitest run` passed with 21 files / 325 tests; Playwright E2E passed with 8 tests.

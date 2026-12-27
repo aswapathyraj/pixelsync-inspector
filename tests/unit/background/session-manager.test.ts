@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+﻿import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentClient, ContentScriptInjector } from '@/background/content-client';
 import {
   SessionManager,
@@ -168,6 +168,12 @@ describe('SessionManager', () => {
     activateSession: ReturnType<typeof vi.fn<ContentClient['activateSession']>>;
     renewLease: ReturnType<typeof vi.fn<ContentClient['renewLease']>>;
     release: ReturnType<typeof vi.fn<ContentClient['release']>>;
+    startPicker: ReturnType<typeof vi.fn<ContentClient['startPicker']>>;
+    stopPicker: ReturnType<typeof vi.fn<ContentClient['stopPicker']>>;
+    stepPicker: ReturnType<typeof vi.fn<ContentClient['stepPicker']>>;
+    confirmPicker: ReturnType<typeof vi.fn<ContentClient['confirmPicker']>>;
+    inspectElement: ReturnType<typeof vi.fn<ContentClient['inspectElement']>>;
+    clearSelection: ReturnType<typeof vi.fn<ContentClient['clearSelection']>>;
   };
   let manager: SessionManager;
   let registeredPorts: WeakSet<FakePort>;
@@ -194,6 +200,24 @@ describe('SessionManager', () => {
       })),
       renewLease: vi.fn<ContentClient['renewLease']>(async () => ({ renewed: true as const })),
       release: vi.fn<ContentClient['release']>(async () => ({ released: true as const })),
+      startPicker: vi.fn<ContentClient['startPicker']>(async () => ({
+        picking: true as const,
+        candidate: null,
+      })),
+      stopPicker: vi.fn<ContentClient['stopPicker']>(async () => ({
+        picking: false as const,
+        candidate: null,
+      })),
+      stepPicker: vi.fn<ContentClient['stepPicker']>(async () => ({ candidate: null })),
+      confirmPicker: vi.fn<ContentClient['confirmPicker']>(async () => {
+        throw new Error('confirmPicker mock not configured');
+      }),
+      inspectElement: vi.fn<ContentClient['inspectElement']>(async () => {
+        throw new Error('inspectElement mock not configured');
+      }),
+      clearSelection: vi.fn<ContentClient['clearSelection']>(async () => ({
+        cleared: true as const,
+      })),
     };
     const deps: SessionManagerDeps = {
       runtimeId: RUNTIME_ID,
@@ -967,7 +991,7 @@ describe('SessionManager', () => {
         ok: false,
         error: {
           code: 'PERMISSION_REQUIRED',
-          message: 'The lease report sender is not allowed.',
+          message: 'The report sender is not allowed.',
           recoverable: false,
         },
       });

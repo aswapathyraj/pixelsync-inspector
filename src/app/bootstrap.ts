@@ -1,3 +1,4 @@
+import { ElementInspectorService } from '@/core/application/inspector/element-inspector-service';
 import { InspectionSessionService } from '@/core/application/session/inspection-session-service';
 import { SettingsStore } from '@/core/application/settings/settings-store';
 import { ChromePanelSessionClient } from '@/infrastructure/messaging/panel-session-client';
@@ -9,9 +10,10 @@ import type { AppServices } from '@/shared/services/app-services';
 export function createAppServices(): AppServices {
   const client = new ChromePanelSessionClient();
   const session = new InspectionSessionService(client);
+  const inspector = new ElementInspectorService(client);
   const settingsRepository = new ChromeSettingsRepository(
     new ChromeSettingsKeyValueStore(chrome.storage.local),
   );
   const settings = new SettingsStore(settingsRepository);
-  return { session, settings };
+  return { session, inspector, settings };
 }

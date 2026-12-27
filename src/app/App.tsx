@@ -29,6 +29,12 @@ export function App() {
     void services.session.connect();
   }, [services]);
 
+  useEffect(() => {
+    services.inspector.setSession(
+      sessionState.phase === 'connected' ? sessionState.sessionId : null,
+    );
+  }, [services.inspector, sessionState.phase, sessionState.sessionId]);
+
   const handleConnect = (): void => {
     void services.session.connect(true);
   };

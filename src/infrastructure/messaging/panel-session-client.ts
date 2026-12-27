@@ -1,20 +1,31 @@
+import type { PanelInspectorPort } from '@/core/application/ports/panel-inspector-port';
 import type { PanelSessionPort } from '@/core/application/ports/panel-session-port';
 import { createAppError, toAppError, type AppError } from '@/core/contracts/errors';
 import { createRandomId } from '@/core/contracts/ids';
+import type {
+  ClearSelectionResponseData,
+  ConfirmPickerResponseData,
+  InspectElementResponseData,
+  InspectorSelectionState,
+  PickerStateResponseData,
+  PickerStepResponseData,
+} from '@/core/contracts/inspector';
 import {
   ActionInvokedSignalSchema,
+  PANEL_RESPONSE_DATA_SCHEMAS,
   RawResponseEnvelopeSchema,
   ServerEventSchema,
-  SessionHeartbeatResponseDataSchema,
-  SessionStartResponseDataSchema,
   extractRequestId,
   type PanelRequest,
+  type PanelRequestType,
   type SessionHeartbeatRequestPayload,
   type SessionHeartbeatResponseData,
   type SessionResetEventPayload,
   type SessionStartRequestPayload,
   type SessionStartResponseData,
 } from '@/core/contracts/messages';
+import type { PickerDirection } from '@/core/domain/elements/element-inspection';
+import type { z } from 'zod';
 import { PANEL_PORT_NAME, PROTOCOL_VERSION, REQUEST_TIMEOUT_MS } from '@/core/contracts/protocol';
 
 interface PendingRequest {
@@ -41,7 +52,7 @@ export interface PanelSessionClientOptions {
  * - validates every response, event, and signal with the shared Zod contracts
  * - reports unexpected port disconnects and toolbar-action signals
  */
-export class ChromePanelSessionClient implements PanelSessionPort {
+export class ChromePanelSessionClient implements PanelSessionPort, PanelInspectorPort {
   private readonly runtime: typeof chrome.runtime;
   private readonly windows: Pick<typeof chrome.windows, 'getCurrent'>;
   private readonly requestTimeoutMs: number;
@@ -50,6 +61,9 @@ export class ChromePanelSessionClient implements PanelSessionPort {
   private port: chrome.runtime.Port | null = null;
   private readonly pending = new Map<string, PendingRequest>();
   private readonly resetListeners = new Set<(payload: SessionResetEventPayload) => void>();
+  private readonly inspectorListeners = new Set<
+    (sessionId: string, payload: InspectorSelectionState) => void
+  >();
   private readonly disconnectListeners = new Set<() => void>();
   private readonly actionListeners = new Set<() => void>();
 
@@ -68,6 +82,15 @@ export class ChromePanelSessionClient implements PanelSessionPort {
     this.resetListeners.add(listener);
     return () => {
       this.resetListeners.delete(listener);
+    };
+  };
+
+  readonly onInspectorSelection = (
+    listener: (sessionId: string, payload: InspectorSelectionState) => void,
+  ): (() => void) => {
+    this.inspectorListeners.add(listener);
+    return () => {
+      this.inspectorListeners.delete(listener);
     };
   };
 
@@ -150,7 +173,7 @@ export class ChromePanelSessionClient implements PanelSessionPort {
         type: 'session/start',
         payload,
       }),
-      (data) => SessionStartResponseDataSchema.parse(data),
+      (data) => PANEL_RESPONSE_DATA_SCHEMAS['session/start'].parse(data),
     );
   }
 
@@ -163,7 +186,49 @@ export class ChromePanelSessionClient implements PanelSessionPort {
         type: 'session/heartbeat',
         payload,
       }),
-      (data) => SessionHeartbeatResponseDataSchema.parse(data),
+      (data) => PANEL_RESPONSE_DATA_SCHEMAS['session/heartbeat'].parse(data),
+    );
+  }
+
+  startPicker(sessionId: string): Promise<PickerStateResponseData> {
+    return this.sendInspectorRequest('inspector/start-picker', { sessionId });
+  }
+
+  stopPicker(sessionId: string): Promise<PickerStateResponseData> {
+    return this.sendInspectorRequest('inspector/stop-picker', { sessionId });
+  }
+
+  stepPicker(sessionId: string, direction: PickerDirection): Promise<PickerStepResponseData> {
+    return this.sendInspectorRequest('inspector/step-picker', { sessionId, direction });
+  }
+
+  confirmPicker(sessionId: string): Promise<ConfirmPickerResponseData> {
+    return this.sendInspectorRequest('inspector/confirm-picker', { sessionId });
+  }
+
+  inspectElement(sessionId: string, elementId: string): Promise<InspectElementResponseData> {
+    return this.sendInspectorRequest('inspector/inspect-element', { sessionId, elementId });
+  }
+
+  clearSelection(sessionId: string): Promise<ClearSelectionResponseData> {
+    return this.sendInspectorRequest('inspector/clear-selection', { sessionId });
+  }
+
+  private sendInspectorRequest<TType extends PanelRequestType>(
+    type: TType,
+    payload: Extract<PanelRequest, { type: TType }>['payload'],
+  ): Promise<z.infer<(typeof PANEL_RESPONSE_DATA_SCHEMAS)[TType]>> {
+    const schema = PANEL_RESPONSE_DATA_SCHEMAS[type];
+    return this.sendRequest(
+      (requestId) =>
+        ({
+          protocolVersion: PROTOCOL_VERSION,
+          kind: 'request',
+          requestId,
+          type,
+          payload,
+        }) as PanelRequest,
+      (data) => schema.parse(data) as z.infer<(typeof PANEL_RESPONSE_DATA_SCHEMAS)[TType]>,
     );
   }
 
@@ -251,6 +316,10 @@ export class ChromePanelSessionClient implements PanelSessionPort {
       if (event.data.type === 'session/reset') {
         for (const listener of [...this.resetListeners]) {
           listener(event.data.payload);
+        }
+      } else {
+        for (const listener of [...this.inspectorListeners]) {
+          listener(event.data.sessionId, event.data.payload);
         }
       }
       return;

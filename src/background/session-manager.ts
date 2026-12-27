@@ -12,10 +12,14 @@ import {
   createSuccessResponse,
   extractRequestId,
   parseContentLeaseExpiredRequest,
+  parseContentReportSelectionRequest,
   parsePanelRequest,
+  type ContentSelectionReportPayload,
   type ErrorResponseEnvelope,
+  type InspectorSelectionEvent,
   type LeaseExpiredAckResponseData,
   type PanelResponseData,
+  type PanelRequest,
   type PanelRequestType,
   type SessionHeartbeatResponseData,
   type SessionStartResponseData,
@@ -251,13 +255,11 @@ export class SessionManager {
     let response:
       SuccessResponseEnvelope<PanelResponseData<PanelRequestType>> | ErrorResponseEnvelope;
     try {
-      if (request.type === 'session/start') {
-        const data = await this.startSession(connection, request.payload.windowId);
-        response = createSuccessResponse(request.requestId, data);
-      } else {
-        const data = await this.heartbeat(connection, request.payload.sessionId);
-        response = createSuccessResponse(request.requestId, data);
-      }
+      const data = await this.dispatchPanelRequest(connection, request);
+      response = createSuccessResponse(
+        request.requestId,
+        data as PanelResponseData<PanelRequestType>,
+      );
     } catch (error) {
       response = createErrorResponse(
         request.requestId,
@@ -266,6 +268,88 @@ export class SessionManager {
     }
     if (!connection.closed && this.connections.has(connection)) {
       this.postToConnection(connection, response);
+    }
+  }
+
+  private async dispatchPanelRequest(
+    connection: PanelConnection,
+    request: PanelRequest,
+  ): Promise<PanelResponseData<PanelRequestType>> {
+    switch (request.type) {
+      case 'session/start':
+        return this.startSession(connection, request.payload.windowId);
+      case 'session/heartbeat':
+        return this.heartbeat(connection, request.payload.sessionId);
+      case 'inspector/start-picker':
+        return this.runInspectorCommand(connection, request.payload.sessionId, (session) =>
+          this.contentClient.startPicker(session.tabId, session.sessionId),
+        );
+      case 'inspector/stop-picker':
+        return this.runInspectorCommand(connection, request.payload.sessionId, (session) =>
+          this.contentClient.stopPicker(session.tabId, session.sessionId),
+        );
+      case 'inspector/step-picker':
+        return this.runInspectorCommand(connection, request.payload.sessionId, (session) =>
+          this.contentClient.stepPicker(
+            session.tabId,
+            session.sessionId,
+            request.payload.direction,
+          ),
+        );
+      case 'inspector/confirm-picker':
+        return this.runInspectorCommand(connection, request.payload.sessionId, (session) =>
+          this.contentClient.confirmPicker(session.tabId, session.sessionId),
+        );
+      case 'inspector/inspect-element':
+        return this.runInspectorCommand(connection, request.payload.sessionId, (session) =>
+          this.contentClient.inspectElement(
+            session.tabId,
+            session.sessionId,
+            request.payload.elementId,
+          ),
+        );
+      case 'inspector/clear-selection':
+        return this.runInspectorCommand(connection, request.payload.sessionId, (session) =>
+          this.contentClient.clearSelection(session.tabId, session.sessionId),
+        );
+    }
+  }
+
+  private async runInspectorCommand<T>(
+    connection: PanelConnection,
+    sessionId: string,
+    run: (session: SessionRecord) => Promise<T>,
+  ): Promise<T> {
+    const session = this.sessionsById.get(sessionId);
+    if (
+      session === undefined ||
+      session.connection !== connection ||
+      connection.sessionId !== sessionId
+    ) {
+      throw staleSessionError();
+    }
+    try {
+      const result = await run(session);
+      const current = this.sessionsById.get(sessionId);
+      if (current !== session || current.connection !== connection) {
+        throw staleSessionError();
+      }
+      return result;
+    } catch (error) {
+      if (isAppError(error) && error.code === 'ELEMENT_DETACHED') {
+        throw error;
+      }
+      if (isAppError(error) && error.code === 'STALE_SESSION') {
+        throw error;
+      }
+      const current = this.sessionsById.get(sessionId);
+      if (current === session) {
+        await this.retireSession(session, {
+          notifyReason: 'content-unavailable',
+          releaseContent: false,
+        });
+      }
+      throw staleSessionError();
     }
   }
 
@@ -582,10 +666,10 @@ export class SessionManager {
 
   /**
    * Handles runtime messages delivered to the service worker. Returns a reply envelope for
-   * lease-expiry reports, or null for unrelated messages. Responses are sent synchronously.
+   * content-originated reports, or null for unrelated messages. Responses are sent synchronously.
    */
   handleRuntimeMessage(raw: unknown, sender: ContentSenderLike): LeaseReportReply | null {
-    if (!isLeaseExpiredCandidate(raw)) {
+    if (!isContentReportCandidate(raw)) {
       return null;
     }
     const requestId = extractRequestId(raw);
@@ -597,23 +681,40 @@ export class SessionManager {
     if (sender.id !== this.runtimeId || typeof tabId !== 'number' || sender.frameId !== 0) {
       return createErrorResponse(
         requestId,
-        createAppError('PERMISSION_REQUIRED', 'The lease report sender is not allowed.', {
+        createAppError('PERMISSION_REQUIRED', 'The report sender is not allowed.', {
           recoverable: false,
         }),
       );
     }
 
-    const request = parseContentLeaseExpiredRequest(raw);
+    if (raw.type === 'content/report-lease-expired') {
+      const request = parseContentLeaseExpiredRequest(raw);
+      if (request === null) {
+        return createErrorResponse(
+          requestId,
+          createAppError('INVALID_MESSAGE', 'The lease report is malformed.'),
+        );
+      }
+      return this.handleLeaseExpiredReport(requestId, tabId, request.payload);
+    }
+
+    const request = parseContentReportSelectionRequest(raw);
     if (request === null) {
       return createErrorResponse(
         requestId,
-        createAppError('INVALID_MESSAGE', 'The lease report is malformed.'),
+        createAppError('INVALID_MESSAGE', 'The selection report is malformed.'),
       );
     }
+    return this.handleSelectionReport(requestId, tabId, request.payload);
+  }
 
-    const session = this.sessionsById.get(request.payload.sessionId);
+  private handleLeaseExpiredReport(
+    requestId: string,
+    tabId: number,
+    payload: { sessionId: string; instanceId: string; documentId: string },
+  ): LeaseReportReply {
+    const session = this.sessionsById.get(payload.sessionId);
     if (session === undefined) {
-      // Idempotent: a duplicate or late report after the session was already reset is harmless.
       return createSuccessResponse(requestId, { acknowledged: true });
     }
     if (session.tabId !== tabId) {
@@ -622,23 +723,54 @@ export class SessionManager {
         createAppError('PERMISSION_REQUIRED', 'The lease report did not match the inspected tab.'),
       );
     }
-    if (
-      session.instanceId !== request.payload.instanceId ||
-      session.documentId !== request.payload.documentId
-    ) {
+    if (session.instanceId !== payload.instanceId || session.documentId !== payload.documentId) {
+      return createErrorResponse(requestId, staleSessionError());
+    }
+    void this.retireSession(session, { notifyReason: 'lease-expired', releaseContent: false });
+    return createSuccessResponse(requestId, { acknowledged: true });
+  }
+
+  private handleSelectionReport(
+    requestId: string,
+    tabId: number,
+    payload: ContentSelectionReportPayload,
+  ): LeaseReportReply {
+    const session = this.sessionsById.get(payload.sessionId);
+    if (session === undefined) {
+      return createSuccessResponse(requestId, { acknowledged: true });
+    }
+    if (session.tabId !== tabId) {
+      return createErrorResponse(
+        requestId,
+        createAppError(
+          'PERMISSION_REQUIRED',
+          'The selection report did not match the inspected tab.',
+        ),
+      );
+    }
+    if (session.instanceId !== payload.instanceId || session.documentId !== payload.documentId) {
       return createErrorResponse(requestId, staleSessionError());
     }
 
-    void this.retireSession(session, { notifyReason: 'lease-expired', releaseContent: false });
+    session.connection.eventSeq += 1;
+    const event: InspectorSelectionEvent = {
+      protocolVersion: PROTOCOL_VERSION,
+      kind: 'event',
+      sessionId: session.sessionId,
+      seq: session.connection.eventSeq,
+      type: 'inspector/selection',
+      payload: { picking: payload.picking, selection: payload.selection },
+    };
+    this.postToConnection(session.connection, event);
     return createSuccessResponse(requestId, { acknowledged: true });
   }
 }
 
-function isLeaseExpiredCandidate(raw: unknown): boolean {
+function isContentReportCandidate(raw: unknown): raw is { type: string } {
   return (
     typeof raw === 'object' &&
     raw !== null &&
     'type' in raw &&
-    raw.type === 'content/report-lease-expired'
+    (raw.type === 'content/report-lease-expired' || raw.type === 'content/report-selection')
   );
 }

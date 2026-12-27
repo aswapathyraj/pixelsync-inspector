@@ -5,11 +5,13 @@ import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '@/app/App';
+import type { PanelInspectorPort } from '@/core/application/ports/panel-inspector-port';
 import type { PanelSessionPort } from '@/core/application/ports/panel-session-port';
 import type {
   SettingsLoadResult,
   SettingsRepository,
 } from '@/core/application/ports/settings-repository';
+import { ElementInspectorService } from '@/core/application/inspector/element-inspector-service';
 import { InspectionSessionService } from '@/core/application/session/inspection-session-service';
 import { SettingsStore } from '@/core/application/settings/settings-store';
 import { createAppError } from '@/core/contracts/errors';
@@ -35,13 +37,21 @@ const PAGE = {
   title: 'Docs — Example',
 };
 
-class FakePort implements PanelSessionPort {
+class FakePort implements PanelSessionPort, PanelInspectorPort {
   startCalls = 0;
   disconnectCalls = 0;
+  readonly startPickerCalls: string[] = [];
+  readonly stopPickerCalls: string[] = [];
+  readonly stepPickerCalls: Array<{ sessionId: string; direction: string }> = [];
+  readonly confirmPickerCalls: string[] = [];
+  readonly inspectElementCalls: Array<{ sessionId: string; elementId: string }> = [];
+  readonly clearSelectionCalls: string[] = [];
   startImpl: () => Promise<SessionStartResponseData> = () =>
     Promise.resolve({ sessionId: SESSION_ID, page: PAGE });
   private resetListener: ((payload: SessionResetEventPayload) => void) | null = null;
   private disconnectListener: (() => void) | null = null;
+  private inspectorListener:
+    ((sessionId: string, payload: { picking: boolean; selection: null }) => void) | null = null;
 
   ensureConnected(): void {}
 
@@ -80,6 +90,76 @@ class FakePort implements PanelSessionPort {
     return () => undefined;
   }
 
+  async startPicker(sessionId: string) {
+    this.startPickerCalls.push(sessionId);
+    return { picking: true, candidate: null };
+  }
+  async stopPicker(sessionId: string) {
+    this.stopPickerCalls.push(sessionId);
+    return { picking: false, candidate: null };
+  }
+  async stepPicker(
+    sessionId: string,
+    direction: 'parent' | 'first-child' | 'previous-sibling' | 'next-sibling',
+  ) {
+    this.stepPickerCalls.push({ sessionId, direction });
+    return { candidate: null };
+  }
+  async confirmPicker(sessionId: string) {
+    this.confirmPickerCalls.push(sessionId);
+    return {
+      picking: false as const,
+      selection: {
+        elementId: 'el_000000000000000000000001',
+        tagName: 'button',
+        domId: 'primary-action',
+        classNames: ['button-primary'],
+        domPath: 'body > button#primary-action.button-primary',
+        ancestry: [
+          {
+            elementId: 'el_000000000000000000000001',
+            tagName: 'button',
+            domId: 'primary-action',
+            classNames: ['button-primary'],
+          },
+        ],
+        ancestryTruncated: false,
+        attributes: [],
+        attributesTruncated: false,
+        textPreview: 'Primary action',
+        textTruncated: false,
+        rect: { x: 0, y: 0, width: 10, height: 10 },
+        boxModel: {
+          display: 'block',
+          boxSizing: 'border-box' as const,
+          margin: { top: 0, right: 0, bottom: 0, left: 0 },
+          border: { top: 0, right: 0, bottom: 0, left: 0 },
+          padding: { top: 0, right: 0, bottom: 0, left: 0 },
+          content: { width: 10, height: 10 },
+          rendered: { width: 10, height: 10 },
+        },
+        computedStyles: [],
+      },
+    };
+  }
+  async inspectElement(sessionId: string, elementId: string) {
+    this.inspectElementCalls.push({ sessionId, elementId });
+    const result = await this.confirmPicker(sessionId);
+    return { selection: result.selection };
+  }
+  async clearSelection(sessionId: string) {
+    this.clearSelectionCalls.push(sessionId);
+    return { cleared: true as const };
+  }
+  onInspectorSelection(
+    listener: (sessionId: string, payload: { picking: boolean; selection: any }) => void,
+  ): () => void {
+    this.inspectorListener = listener as typeof this.inspectorListener;
+    return () => {
+      this.inspectorListener = null;
+    };
+  }
+
   emitReset(reason: ResetReason): void {
     this.resetListener?.({ reason });
   }
@@ -100,6 +180,7 @@ function createServices(repository: SettingsRepository = createSettingsRepositor
   const port = new FakePort();
   const services: AppServices = {
     session: new InspectionSessionService(port),
+    inspector: new ElementInspectorService(port),
     settings: new SettingsStore(repository),
   };
   return { port, services };

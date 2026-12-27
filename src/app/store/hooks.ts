@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { InspectorState } from '@/core/application/inspector/element-inspector-service';
 import type { SessionState } from '@/core/application/session/inspection-session-service';
 import type { SettingsState } from '@/core/application/settings/settings-store';
 import { useAppServices } from '@/shared/services/app-services';
@@ -6,6 +7,11 @@ import { useAppServices } from '@/shared/services/app-services';
 export function useSessionState(): SessionState {
   const { session } = useAppServices();
   return useSyncExternalStore(session.subscribe, session.getState, session.getState);
+}
+
+export function useInspectorState(): InspectorState {
+  const { inspector } = useAppServices();
+  return useSyncExternalStore(inspector.subscribe, inspector.getState, inspector.getState);
 }
 
 export function useSettingsState(): SettingsState {

@@ -382,6 +382,19 @@ export type SessionResetEvent = z.infer<typeof SessionResetEventSchema>;
 export type InspectorSelectionEvent = z.infer<typeof InspectorSelectionEventSchema>;
 export type ServerEvent = z.infer<typeof ServerEventSchema>;
 
+export type {
+  ClearSelectionResponseData,
+  ConfirmPickerResponseData,
+  ContentSelectionReportPayload,
+  InspectElementResponseData,
+  InspectorSelectionState,
+  InspectorSessionPayload,
+  InspectorInspectElementPayload,
+  InspectorStepPickerPayload,
+  PickerStateResponseData,
+  PickerStepResponseData,
+} from '@/core/contracts/inspector';
+
 /* -------------------------------------------------------------------------- */
 /* One-shot background → panel signals                                        */
 /* -------------------------------------------------------------------------- */

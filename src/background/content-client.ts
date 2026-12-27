@@ -3,20 +3,37 @@ import { createAppError, isAppError } from '@/core/contracts/errors';
 import { createRandomId } from '@/core/contracts/ids';
 import {
   ActivateSessionResponseDataSchema,
+  ContentClearSelectionResponseDataSchema,
+  ContentConfirmPickerResponseDataSchema,
+  ContentInspectElementResponseDataSchema,
+  ContentPickerStateResponseDataSchema,
+  ContentPickerStepResponseDataSchema,
   HandshakeResponseDataSchema,
   RawResponseEnvelopeSchema,
   ReleaseSessionResponseDataSchema,
   RenewLeaseResponseDataSchema,
   type ActivateSessionResponseData,
+  type ClearSelectionResponseData,
+  type ConfirmPickerResponseData,
   type ContentActivateSessionRequest,
+  type ContentClearSelectionRequest,
   type ContentCommandRequest,
+  type ContentConfirmPickerRequest,
   type ContentHandshakeRequest,
+  type ContentInspectElementRequest,
   type ContentReleaseRequest,
   type ContentRenewLeaseRequest,
+  type ContentStartPickerRequest,
+  type ContentStepPickerRequest,
+  type ContentStopPickerRequest,
   type HandshakeResponseData,
+  type InspectElementResponseData,
+  type PickerStateResponseData,
+  type PickerStepResponseData,
   type ReleaseSessionResponseData,
   type RenewLeaseResponseData,
 } from '@/core/contracts/messages';
+import type { PickerDirection } from '@/core/domain/elements/element-inspection';
 import { PROTOCOL_VERSION, REQUEST_TIMEOUT_MS } from '@/core/contracts/protocol';
 
 export interface ContentScriptInjector {
@@ -41,6 +58,21 @@ export interface ContentClient {
     leaseTtlMs: number,
   ): Promise<ActivateSessionResponseData>;
   renewLease(tabId: number, sessionId: string, leaseTtlMs: number): Promise<RenewLeaseResponseData>;
+  release(tabId: number, sessionId: string): Promise<ReleaseSessionResponseData>;
+  startPicker(tabId: number, sessionId: string): Promise<PickerStateResponseData>;
+  stopPicker(tabId: number, sessionId: string): Promise<PickerStateResponseData>;
+  stepPicker(
+    tabId: number,
+    sessionId: string,
+    direction: PickerDirection,
+  ): Promise<PickerStepResponseData>;
+  confirmPicker(tabId: number, sessionId: string): Promise<ConfirmPickerResponseData>;
+  inspectElement(
+    tabId: number,
+    sessionId: string,
+    elementId: string,
+  ): Promise<InspectElementResponseData>;
+  clearSelection(tabId: number, sessionId: string): Promise<ClearSelectionResponseData>;
   release(tabId: number, sessionId: string): Promise<ReleaseSessionResponseData>;
 }
 
@@ -116,6 +148,80 @@ export class ChromeContentClient implements ContentClient {
       payload: { sessionId },
     };
     return this.send(tabId, request, (data) => ReleaseSessionResponseDataSchema.parse(data));
+  }
+
+  startPicker(tabId: number, sessionId: string): Promise<PickerStateResponseData> {
+    const request: ContentStartPickerRequest = {
+      protocolVersion: PROTOCOL_VERSION,
+      kind: 'request',
+      requestId: createRandomId('req'),
+      type: 'content/start-picker',
+      payload: { sessionId },
+    };
+    return this.send(tabId, request, (data) => ContentPickerStateResponseDataSchema.parse(data));
+  }
+
+  stopPicker(tabId: number, sessionId: string): Promise<PickerStateResponseData> {
+    const request: ContentStopPickerRequest = {
+      protocolVersion: PROTOCOL_VERSION,
+      kind: 'request',
+      requestId: createRandomId('req'),
+      type: 'content/stop-picker',
+      payload: { sessionId },
+    };
+    return this.send(tabId, request, (data) => ContentPickerStateResponseDataSchema.parse(data));
+  }
+
+  stepPicker(
+    tabId: number,
+    sessionId: string,
+    direction: PickerDirection,
+  ): Promise<PickerStepResponseData> {
+    const request: ContentStepPickerRequest = {
+      protocolVersion: PROTOCOL_VERSION,
+      kind: 'request',
+      requestId: createRandomId('req'),
+      type: 'content/step-picker',
+      payload: { sessionId, direction },
+    };
+    return this.send(tabId, request, (data) => ContentPickerStepResponseDataSchema.parse(data));
+  }
+
+  confirmPicker(tabId: number, sessionId: string): Promise<ConfirmPickerResponseData> {
+    const request: ContentConfirmPickerRequest = {
+      protocolVersion: PROTOCOL_VERSION,
+      kind: 'request',
+      requestId: createRandomId('req'),
+      type: 'content/confirm-picker',
+      payload: { sessionId },
+    };
+    return this.send(tabId, request, (data) => ContentConfirmPickerResponseDataSchema.parse(data));
+  }
+
+  inspectElement(
+    tabId: number,
+    sessionId: string,
+    elementId: string,
+  ): Promise<InspectElementResponseData> {
+    const request: ContentInspectElementRequest = {
+      protocolVersion: PROTOCOL_VERSION,
+      kind: 'request',
+      requestId: createRandomId('req'),
+      type: 'content/inspect-element',
+      payload: { sessionId, elementId },
+    };
+    return this.send(tabId, request, (data) => ContentInspectElementResponseDataSchema.parse(data));
+  }
+
+  clearSelection(tabId: number, sessionId: string): Promise<ClearSelectionResponseData> {
+    const request: ContentClearSelectionRequest = {
+      protocolVersion: PROTOCOL_VERSION,
+      kind: 'request',
+      requestId: createRandomId('req'),
+      type: 'content/clear-selection',
+      payload: { sessionId },
+    };
+    return this.send(tabId, request, (data) => ContentClearSelectionResponseDataSchema.parse(data));
   }
 
   private async send<T>(

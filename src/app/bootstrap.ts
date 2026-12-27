@@ -1,6 +1,8 @@
 import { DesignInventoryService } from '@/core/application/design/design-inventory-service';
 import { AssetInventoryService } from '@/core/application/assets/asset-inventory-service';
 import { TokenService } from '@/core/application/tokens/token-service';
+import { CollectionsService } from '@/core/application/collections/collections-service';
+import { ChromeCollectionsRepository } from '@/infrastructure/storage/chrome-collections-repository';
 import { ElementInspectorService } from '@/core/application/inspector/element-inspector-service';
 import { InspectionSessionService } from '@/core/application/session/inspection-session-service';
 import { SettingsStore } from '@/core/application/settings/settings-store';
@@ -17,9 +19,12 @@ export function createAppServices(): AppServices {
   const designInventory = new DesignInventoryService(client);
   const assetInventory = new AssetInventoryService(client);
   const tokens = new TokenService();
+  const collections = new CollectionsService(
+    new ChromeCollectionsRepository(new ChromeSettingsKeyValueStore(chrome.storage.local)),
+  );
   const settingsRepository = new ChromeSettingsRepository(
     new ChromeSettingsKeyValueStore(chrome.storage.local),
   );
   const settings = new SettingsStore(settingsRepository);
-  return { session, inspector, designInventory, assetInventory, tokens, settings };
+  return { session, inspector, designInventory, assetInventory, tokens, collections, settings };
 }

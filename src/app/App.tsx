@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { DEFAULT_VIEW, VIEW_TITLES, type ViewId } from '@/app/routing/views';
 import {
   useAssetInventoryState,
+  useCollectionsState,
   useDesignInventoryState,
   useInspectorState,
   useSessionState,
@@ -11,12 +12,14 @@ import {
 import { DesignInventoryView } from '@/features/design/DesignInventoryView';
 import { TokensView } from '@/features/tokens/TokensView';
 import { AssetsView } from '@/features/assets/AssetsView';
+import { CollectionsView } from '@/features/collections/CollectionsView';
 import { InspectorView } from '@/features/inspector/InspectorView';
 import { OverviewView } from '@/features/overview/OverviewView';
 import { PlannedFeatureView } from '@/features/planned/PlannedFeatureView';
 import { PLANNED_FEATURES } from '@/features/planned/plannedFeatures';
 import { SettingsView } from '@/features/settings/SettingsView';
 import { applyTheme } from '@/shared/lib/theme';
+import { toTokenExport } from '@/core/domain/tokens/design-tokens';
 import { useAppServices } from '@/shared/services/app-services';
 import { SidePanelShell } from '@/sidepanel/SidePanelShell';
 
@@ -27,6 +30,7 @@ export function App() {
   const designInventoryState = useDesignInventoryState();
   const assetInventoryState = useAssetInventoryState();
   const tokenState = useTokenState();
+  const collectionsState = useCollectionsState();
   const settingsState = useSettingsState();
   const [view, setView] = useState<ViewId>(DEFAULT_VIEW);
 
@@ -134,6 +138,27 @@ export function App() {
             assetState={assetInventoryState}
             onRefresh={() => {
               void services.assetInventory.refresh();
+            }}
+          />
+        );
+      case 'collections':
+        return (
+          <CollectionsView
+            collections={collectionsState}
+            tokenState={tokenState}
+            onLoad={() => {
+              void services.collections.load();
+            }}
+            onSave={(name) => {
+              if (tokenState.tokenSet) {
+                void services.collections.saveTokenExport(name, toTokenExport(tokenState.tokenSet));
+              }
+            }}
+            onRemove={(id) => {
+              void services.collections.remove(id);
+            }}
+            onClearNotice={() => {
+              services.collections.clearNotice();
             }}
           />
         );

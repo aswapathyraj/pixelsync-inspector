@@ -18,7 +18,7 @@ import {
 
 const SESSION_LINE = /^Session [0-9a-f]{8} is active\./;
 
-const PRIMARY_DESTINATIONS = [
+const PRIMARY_DESTINATIONS: readonly { label: string; phase: number | null }[] = [
   { label: 'Overview', phase: null },
   { label: 'Inspector', phase: null },
   { label: 'Colors', phase: null },
@@ -26,8 +26,8 @@ const PRIMARY_DESTINATIONS = [
   { label: 'Spacing', phase: null },
   { label: 'Assets', phase: null },
   { label: 'Tokens', phase: null },
-  { label: 'Collections', phase: 5 },
-] as const;
+  { label: 'Collections', phase: null },
+];
 
 test('connects the panel to the fixture page and keeps the lease alive with heartbeats', async ({
   extensionContext,
@@ -606,4 +606,41 @@ test('scans the connected page for assets', async ({
     expect(metrics.offenders, 'assets ' + width + ' offenders').toEqual([]);
   }
   expect(await axeViolations(panel), 'assets view').toEqual([]);
+});
+
+test('saves a token collection locally and persists it across panel reload', async ({
+  extensionContext,
+  extensionId,
+  fixtureTabId,
+}) => {
+  test.setTimeout(90_000);
+  const panel = await openPanel(extensionContext, extensionId, fixtureTabId);
+  await waitForConnected(panel, FIXTURE_TITLE);
+
+  const nav = panel.getByRole('navigation', { name: 'Primary' });
+
+  // Generate tokens first.
+  await nav.getByRole('button', { name: 'Colors', exact: true }).click();
+  await panel.getByRole('button', { name: 'Scan page', exact: true }).click();
+  await expect(panel.getByText(/elements scanned/)).toBeVisible();
+  await nav.getByRole('button', { name: 'Tokens', exact: true }).click();
+  await panel.getByRole('button', { name: 'Generate tokens', exact: true }).click();
+  await expect(panel.getByRole('button', { name: 'Regenerate tokens', exact: true })).toBeVisible();
+
+  // Save a collection.
+  await nav.getByRole('button', { name: 'Collections', exact: true }).click();
+  await expect(panel.getByRole('heading', { level: 1, name: 'Collections' })).toBeVisible();
+  await panel.getByLabel('Collection name').fill('My tokens');
+  await panel.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(panel.getByText('My tokens', { exact: true })).toBeVisible();
+
+  // Persists across reload.
+  await panel.reload();
+  await waitForConnected(panel, FIXTURE_TITLE);
+  await nav.getByRole('button', { name: 'Collections', exact: true }).click();
+  await expect(panel.getByText('My tokens', { exact: true })).toBeVisible();
+
+  // Remove.
+  await panel.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(panel.getByText('No collections saved yet.', { exact: true })).toBeVisible();
 });

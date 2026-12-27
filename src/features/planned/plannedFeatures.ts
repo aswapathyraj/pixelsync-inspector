@@ -1,4 +1,4 @@
-export const PLANNED_FEATURE_IDS = ['collections'] as const;
+export const PLANNED_FEATURE_IDS = [] as const;
 
 export type PlannedFeatureId = (typeof PLANNED_FEATURE_IDS)[number];
 
@@ -11,21 +11,7 @@ export interface PlannedFeature {
   readonly highlights: readonly string[];
 }
 
-export const PLANNED_FEATURES: Record<PlannedFeatureId, PlannedFeature> = {
-  collections: {
-    id: 'collections',
-    title: 'Collections',
-    phase: 5,
-    summary: 'Saved palette, type, and token snapshots stored in this browser.',
-    detail:
-      'Save palette, typography, and token snapshots into named collections with versioned local storage and migrations. No account or cloud sync.',
-    highlights: [
-      'Named snapshots stored locally',
-      'Versioned records with migrations',
-      'No accounts, analytics, or cloud sync',
-    ],
-  },
-};
+export const PLANNED_FEATURES: Record<PlannedFeatureId, PlannedFeature> = {};
 
 export interface RoadmapPhase {
   readonly phase: number;
@@ -63,7 +49,7 @@ export const ROADMAP_PHASES: readonly RoadmapPhase[] = [
     phase: 5,
     title: 'Assets & collections',
     detail: 'Local asset explorer and saved design collections.',
-    status: 'current',
+    status: 'done',
   },
   {
     phase: 6,

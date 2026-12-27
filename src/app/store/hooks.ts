@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { DesignInventoryState } from '@/core/application/design/design-inventory-service';
 import type { AssetInventoryState } from '@/core/application/assets/asset-inventory-service';
 import type { TokenState } from '@/core/application/tokens/token-service';
+import type { CollectionsState } from '@/core/application/collections/collections-service';
 import type { InspectorState } from '@/core/application/inspector/element-inspector-service';
 import type { SessionState } from '@/core/application/session/inspection-session-service';
 import type { SettingsState } from '@/core/application/settings/settings-store';
@@ -24,6 +25,11 @@ export function useDesignInventoryState(): DesignInventoryState {
     designInventory.getState,
     designInventory.getState,
   );
+}
+
+export function useCollectionsState(): CollectionsState {
+  const { collections } = useAppServices();
+  return useSyncExternalStore(collections.subscribe, collections.getState, collections.getState);
 }
 
 export function useSettingsState(): SettingsState {

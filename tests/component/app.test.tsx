@@ -14,6 +14,7 @@ import type {
 import { DesignInventoryService } from '@/core/application/design/design-inventory-service';
 import { AssetInventoryService } from '@/core/application/assets/asset-inventory-service';
 import { TokenService } from '@/core/application/tokens/token-service';
+import { CollectionsService } from '@/core/application/collections/collections-service';
 import { ElementInspectorService } from '@/core/application/inspector/element-inspector-service';
 import { InspectionSessionService } from '@/core/application/session/inspection-session-service';
 import { SettingsStore } from '@/core/application/settings/settings-store';
@@ -29,7 +30,6 @@ import {
   SETTINGS_SCHEMA_VERSION,
   type Settings,
 } from '@/core/contracts/settings';
-import { PLANNED_FEATURES, type PlannedFeatureId } from '@/features/planned/plannedFeatures';
 import { AppServicesProvider, type AppServices } from '@/shared/services/app-services';
 
 const SESSION_ID = 'sess_0123456789abcdef4567abcd';
@@ -186,12 +186,21 @@ function createSettingsRepository(initial: Settings = DEFAULT_SETTINGS) {
 
 function createServices(repository: SettingsRepository = createSettingsRepository().repository) {
   const port = new FakePort();
+  const collections = new CollectionsService({
+    async load() {
+      return { state: { schemaVersion: 1, records: [] }, error: null };
+    },
+    async save() {
+      return;
+    },
+  });
   const services: AppServices = {
     session: new InspectionSessionService(port),
     inspector: new ElementInspectorService(port),
     designInventory: new DesignInventoryService(port),
     assetInventory: new AssetInventoryService(port),
     tokens: new TokenService(),
+    collections,
     settings: new SettingsStore(repository),
   };
   return { port, services };
@@ -331,7 +340,6 @@ describe('PixelSync Inspector app shell', () => {
     await connectAndRender(services);
 
     const nav = screen.getByRole('navigation', { name: 'Primary' });
-    const planned: PlannedFeatureId[] = ['collections'];
 
     expect(within(nav).getAllByRole('button')).toHaveLength(8);
     expect(within(nav).getByRole('button', { name: 'Overview' })).toHaveAttribute(
@@ -365,17 +373,11 @@ describe('PixelSync Inspector app shell', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Assets' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Scan page' })).toBeInTheDocument();
 
-    for (const id of planned) {
-      const feature = PLANNED_FEATURES[id];
-      const button = within(nav).getByRole('button', { name: feature.title });
-      await user.click(button);
-      expect(screen.getByRole('heading', { level: 1, name: feature.title })).toBeInTheDocument();
-      expect(screen.getByText(`Lands in Phase ${feature.phase}`)).toBeInTheDocument();
-      expect(button).toHaveAttribute('aria-current', 'page');
-      expect(document.title).toContain(feature.title);
-    }
+    await user.click(within(nav).getByRole('button', { name: 'Collections' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Collections' })).toBeInTheDocument();
+    expect(screen.getByText('No collections saved yet.')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Back to overview' }));
+    await user.click(within(nav).getByRole('button', { name: 'Overview' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument();
   });
 

@@ -1,3 +1,4 @@
+import type { PanelDesignPort } from '@/core/application/ports/panel-design-port';
 import type { PanelInspectorPort } from '@/core/application/ports/panel-inspector-port';
 import type { PanelSessionPort } from '@/core/application/ports/panel-session-port';
 import { createAppError, toAppError, type AppError } from '@/core/contracts/errors';
@@ -52,7 +53,9 @@ export interface PanelSessionClientOptions {
  * - validates every response, event, and signal with the shared Zod contracts
  * - reports unexpected port disconnects and toolbar-action signals
  */
-export class ChromePanelSessionClient implements PanelSessionPort, PanelInspectorPort {
+export class ChromePanelSessionClient
+  implements PanelSessionPort, PanelInspectorPort, PanelDesignPort
+{
   private readonly runtime: typeof chrome.runtime;
   private readonly windows: Pick<typeof chrome.windows, 'getCurrent'>;
   private readonly requestTimeoutMs: number;
@@ -212,6 +215,12 @@ export class ChromePanelSessionClient implements PanelSessionPort, PanelInspecto
 
   clearSelection(sessionId: string): Promise<ClearSelectionResponseData> {
     return this.sendInspectorRequest('inspector/clear-selection', { sessionId });
+  }
+
+  getDesignInventory(
+    sessionId: string,
+  ): Promise<{ inventory: import('@/core/contracts/design').DesignInventoryContract }> {
+    return this.sendInspectorRequest('design/get-inventory', { sessionId });
   }
 
   private sendInspectorRequest<TType extends PanelRequestType>(

@@ -1,11 +1,4 @@
-export const PLANNED_FEATURE_IDS = [
-  'colors',
-  'typography',
-  'spacing',
-  'assets',
-  'tokens',
-  'collections',
-] as const;
+export const PLANNED_FEATURE_IDS = ['assets', 'tokens', 'collections'] as const;
 
 export type PlannedFeatureId = (typeof PLANNED_FEATURE_IDS)[number];
 
@@ -19,45 +12,6 @@ export interface PlannedFeature {
 }
 
 export const PLANNED_FEATURES: Record<PlannedFeatureId, PlannedFeature> = {
-  colors: {
-    id: 'colors',
-    title: 'Colors',
-    phase: 3,
-    summary: 'Computed colors, CSS variables, and contrast at a glance.',
-    detail:
-      'Collect every color rendered on the page, resolve CSS custom properties, and group usage into a copy-ready palette.',
-    highlights: [
-      'Computed colors and resolved CSS variables',
-      'Usage counts and sortable palette',
-      'Copy-ready hex, RGB, and HSL values',
-    ],
-  },
-  typography: {
-    id: 'typography',
-    title: 'Typography',
-    phase: 3,
-    summary: 'Font families, sizes, weights, and line heights actually rendered.',
-    detail:
-      'Map the type system a page really uses by grouping rendered text styles across families, sizes, weights, line heights, and tracking.',
-    highlights: [
-      'Type scale grouped by rendered style',
-      'Font family and weight inventory',
-      'Line height, tracking, and sample text',
-    ],
-  },
-  spacing: {
-    id: 'spacing',
-    title: 'Spacing',
-    phase: 3,
-    summary: 'Margins, padding, gaps, and radii ranked by usage.',
-    detail:
-      'Surface the margin, padding, gap, and corner radius values behind a page so you can see its spacing system, not just individual declarations.',
-    highlights: [
-      'Margin, padding, and gap values',
-      'Corner radius inventory',
-      'Frequency-ranked spacing scale',
-    ],
-  },
   assets: {
     id: 'assets',
     title: 'Assets',
@@ -117,13 +71,13 @@ export const ROADMAP_PHASES: readonly RoadmapPhase[] = [
     phase: 2,
     title: 'Element inspector',
     detail: 'Pick elements and inspect DOM ancestry, computed styles, and the box model.',
-    status: 'current',
+    status: 'done',
   },
   {
     phase: 3,
     title: 'Design extraction',
     detail: 'Colors, typography, and spacing inventories from real page styles.',
-    status: 'planned',
+    status: 'current',
   },
   {
     phase: 4,

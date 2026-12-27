@@ -1,6 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { DEFAULT_VIEW, VIEW_TITLES, type ViewId } from '@/app/routing/views';
-import { useInspectorState, useSessionState, useSettingsState } from '@/app/store/hooks';
+import {
+  useDesignInventoryState,
+  useInspectorState,
+  useSessionState,
+  useSettingsState,
+} from '@/app/store/hooks';
+import { DesignInventoryView } from '@/features/design/DesignInventoryView';
 import { InspectorView } from '@/features/inspector/InspectorView';
 import { OverviewView } from '@/features/overview/OverviewView';
 import { PlannedFeatureView } from '@/features/planned/PlannedFeatureView';
@@ -14,6 +20,7 @@ export function App() {
   const services = useAppServices();
   const sessionState = useSessionState();
   const inspectorState = useInspectorState();
+  const designInventoryState = useDesignInventoryState();
   const settingsState = useSettingsState();
   const [view, setView] = useState<ViewId>(DEFAULT_VIEW);
 
@@ -32,10 +39,10 @@ export function App() {
   }, [services]);
 
   useEffect(() => {
-    services.inspector.setSession(
-      sessionState.phase === 'connected' ? sessionState.sessionId : null,
-    );
-  }, [services.inspector, sessionState.phase, sessionState.sessionId]);
+    const sessionId = sessionState.phase === 'connected' ? sessionState.sessionId : null;
+    services.inspector.setSession(sessionId);
+    services.designInventory.setSession(sessionId);
+  }, [services.designInventory, services.inspector, sessionState.phase, sessionState.sessionId]);
 
   const handleConnect = (): void => {
     void services.session.connect(true);
@@ -70,6 +77,19 @@ export function App() {
             }}
             onDismissError={() => {
               services.inspector.dismissError();
+            }}
+          />
+        );
+      case 'colors':
+      case 'typography':
+      case 'spacing':
+        return (
+          <DesignInventoryView
+            mode={view}
+            sessionState={sessionState}
+            inventoryState={designInventoryState}
+            onRefresh={() => {
+              void services.designInventory.refresh();
             }}
           />
         );

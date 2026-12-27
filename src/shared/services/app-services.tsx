@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
+import type { DesignInventoryService } from '@/core/application/design/design-inventory-service';
 import type { ElementInspectorService } from '@/core/application/inspector/element-inspector-service';
 import type { InspectionSessionService } from '@/core/application/session/inspection-session-service';
 import type { SettingsStore } from '@/core/application/settings/settings-store';
@@ -6,6 +7,7 @@ import type { SettingsStore } from '@/core/application/settings/settings-store';
 export interface AppServices {
   readonly session: InspectionSessionService;
   readonly inspector: ElementInspectorService;
+  readonly designInventory: DesignInventoryService;
   readonly settings: SettingsStore;
 }
 

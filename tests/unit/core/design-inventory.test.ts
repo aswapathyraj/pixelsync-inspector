@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   DesignInventoryBuilder,
-  MAX_COLOR_ITEMS,
   MAX_SCAN_ELEMENTS,
   normalizeColor,
   normalizeSpacingValue,

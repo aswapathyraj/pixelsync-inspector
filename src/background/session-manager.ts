@@ -309,6 +309,10 @@ export class SessionManager {
         return this.runInspectorCommand(connection, request.payload.sessionId, (session) =>
           this.contentClient.clearSelection(session.tabId, session.sessionId),
         );
+      case 'design/get-inventory':
+        return this.runInspectorCommand(connection, request.payload.sessionId, (session) =>
+          this.contentClient.getDesignInventory(session.tabId, session.sessionId),
+        );
     }
   }
 

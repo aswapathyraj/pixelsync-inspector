@@ -208,7 +208,9 @@ export type ContentStepPickerRequest = z.infer<typeof ContentStepPickerRequestSc
 export type ContentConfirmPickerRequest = z.infer<typeof ContentConfirmPickerRequestSchema>;
 export type ContentInspectElementRequest = z.infer<typeof ContentInspectElementRequestSchema>;
 export type ContentClearSelectionRequest = z.infer<typeof ContentClearSelectionRequestSchema>;
-export type ContentGetDesignInventoryRequest = z.infer<typeof ContentGetDesignInventoryRequestSchema>;
+export type ContentGetDesignInventoryRequest = z.infer<
+  typeof ContentGetDesignInventoryRequestSchema
+>;
 
 /* -------------------------------------------------------------------------- */
 /* Content-originated request (content → background)                          */

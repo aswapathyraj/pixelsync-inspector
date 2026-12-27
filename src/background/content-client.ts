@@ -5,6 +5,7 @@ import {
   ActivateSessionResponseDataSchema,
   ContentClearSelectionResponseDataSchema,
   ContentConfirmPickerResponseDataSchema,
+  ContentDesignInventoryResponseDataSchema,
   ContentInspectElementResponseDataSchema,
   ContentPickerStateResponseDataSchema,
   ContentPickerStepResponseDataSchema,
@@ -19,6 +20,7 @@ import {
   type ContentClearSelectionRequest,
   type ContentCommandRequest,
   type ContentConfirmPickerRequest,
+  type ContentGetDesignInventoryRequest,
   type ContentHandshakeRequest,
   type ContentInspectElementRequest,
   type ContentReleaseRequest,
@@ -33,6 +35,7 @@ import {
   type ReleaseSessionResponseData,
   type RenewLeaseResponseData,
 } from '@/core/contracts/messages';
+import type { DesignInventoryContract } from '@/core/contracts/design';
 import type { PickerDirection } from '@/core/domain/elements/element-inspection';
 import { PROTOCOL_VERSION, REQUEST_TIMEOUT_MS } from '@/core/contracts/protocol';
 
@@ -73,6 +76,10 @@ export interface ContentClient {
     elementId: string,
   ): Promise<InspectElementResponseData>;
   clearSelection(tabId: number, sessionId: string): Promise<ClearSelectionResponseData>;
+  getDesignInventory(
+    tabId: number,
+    sessionId: string,
+  ): Promise<{ inventory: DesignInventoryContract }>;
   release(tabId: number, sessionId: string): Promise<ReleaseSessionResponseData>;
 }
 
@@ -222,6 +229,22 @@ export class ChromeContentClient implements ContentClient {
       payload: { sessionId },
     };
     return this.send(tabId, request, (data) => ContentClearSelectionResponseDataSchema.parse(data));
+  }
+
+  getDesignInventory(
+    tabId: number,
+    sessionId: string,
+  ): Promise<{ inventory: DesignInventoryContract }> {
+    const request: ContentGetDesignInventoryRequest = {
+      protocolVersion: PROTOCOL_VERSION,
+      kind: 'request',
+      requestId: createRandomId('req'),
+      type: 'content/get-design-inventory',
+      payload: { sessionId },
+    };
+    return this.send(tabId, request, (data) =>
+      ContentDesignInventoryResponseDataSchema.parse(data),
+    );
   }
 
   private async send<T>(

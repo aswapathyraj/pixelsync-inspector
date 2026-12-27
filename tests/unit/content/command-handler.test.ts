@@ -165,6 +165,40 @@ describe('handleContentCommand', () => {
     expect(response.error.recoverable).toBe(true);
   });
 
+  it('returns a design inventory for the active session', () => {
+    document.body.innerHTML = '<main style="color: rgb(10, 20, 30); margin-top: 8px;"><p style="font-size: 16px;">Hello</p></main>';
+    const ctx = makeContext();
+    handleContentCommand(
+      req('content/activate-session', { sessionId: SESSION_ID, leaseTtlMs: 6000 }),
+      ctx,
+    );
+
+    const response = handleContentCommand(
+      req('content/get-design-inventory', { sessionId: SESSION_ID }),
+      ctx,
+    ) as { ok: boolean; data: { inventory: { scannedElements: number; colors: unknown[]; typography: unknown[]; spacing: unknown[] } } };
+
+    expect(response.ok).toBe(true);
+    expect(response.data.inventory.scannedElements).toBeGreaterThan(0);
+    expect(response.data.inventory.colors.length).toBeGreaterThan(0);
+    expect(Array.isArray(response.data.inventory.typography)).toBe(true);
+    expect(Array.isArray(response.data.inventory.spacing)).toBe(true);
+  });
+
+  it('rejects design inventory when session is stale', () => {
+    const ctx = makeContext();
+    handleContentCommand(
+      req('content/activate-session', { sessionId: SESSION_ID, leaseTtlMs: 6000 }),
+      ctx,
+    );
+    const response = handleContentCommand(
+      req('content/get-design-inventory', { sessionId: OTHER_SESSION_ID }),
+      ctx,
+    ) as { ok: boolean; error: { code: string } };
+    expect(response.ok).toBe(false);
+    expect(response.error.code).toBe('STALE_SESSION');
+  });
+
   it('renews only the active lease', () => {
     const ctx = makeContext();
     handleContentCommand(

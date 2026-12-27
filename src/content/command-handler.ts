@@ -1,3 +1,4 @@
+import { scanDesignInventory } from '@/content/design-scanner';
 import type { ElementInspector } from '@/content/element-inspector';
 import type { SessionLease } from '@/content/session-lease';
 import { createAppError, isAppError } from '@/core/contracts/errors';
@@ -25,7 +26,8 @@ type SessionScopedRequest = Extract<
       | 'content/step-picker'
       | 'content/confirm-picker'
       | 'content/inspect-element'
-      | 'content/clear-selection';
+      | 'content/clear-selection'
+      | 'content/get-design-inventory';
   }
 >;
 
@@ -115,5 +117,9 @@ export function handleContentCommand(
       );
     case 'content/clear-selection':
       return runSessionCommand(request, lease, () => inspector.clearSelection());
+    case 'content/get-design-inventory':
+      return runSessionCommand(request, lease, () => ({
+        inventory: scanDesignInventory(document),
+      }));
   }
 }

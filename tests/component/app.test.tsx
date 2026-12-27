@@ -11,6 +11,7 @@ import type {
   SettingsLoadResult,
   SettingsRepository,
 } from '@/core/application/ports/settings-repository';
+import { DesignInventoryService } from '@/core/application/design/design-inventory-service';
 import { ElementInspectorService } from '@/core/application/inspector/element-inspector-service';
 import { InspectionSessionService } from '@/core/application/session/inspection-session-service';
 import { SettingsStore } from '@/core/application/settings/settings-store';
@@ -149,6 +150,11 @@ class FakePort implements PanelSessionPort, PanelInspectorPort {
     this.clearSelectionCalls.push(sessionId);
     return { cleared: true as const };
   }
+  async getDesignInventory(_sessionId: string) {
+    return {
+      inventory: { scannedElements: 0, truncated: false, colors: [], typography: [], spacing: [] },
+    };
+  }
   onInspectorSelection(
     _listener: (sessionId: string, payload: { picking: boolean; selection: null }) => void,
   ): () => void {
@@ -176,6 +182,7 @@ function createServices(repository: SettingsRepository = createSettingsRepositor
   const services: AppServices = {
     session: new InspectionSessionService(port),
     inspector: new ElementInspectorService(port),
+    designInventory: new DesignInventoryService(port),
     settings: new SettingsStore(repository),
   };
   return { port, services };
@@ -311,20 +318,13 @@ describe('PixelSync Inspector app shell', () => {
     ).toBeInTheDocument();
   });
 
-  it('navigates to every primary destination and shows inspector plus honest planned states', async () => {
+  it('navigates to every primary destination and shows inspector, design extraction, and honest planned states', async () => {
     const user = userEvent.setup();
     const { services } = createServices();
     await connectAndRender(services);
 
     const nav = screen.getByRole('navigation', { name: 'Primary' });
-    const planned: PlannedFeatureId[] = [
-      'colors',
-      'typography',
-      'spacing',
-      'assets',
-      'tokens',
-      'collections',
-    ];
+    const planned: PlannedFeatureId[] = ['assets', 'tokens', 'collections'];
 
     expect(within(nav).getAllByRole('button')).toHaveLength(8);
     expect(within(nav).getByRole('button', { name: 'Overview' })).toHaveAttribute(
@@ -339,6 +339,13 @@ describe('PixelSync Inspector app shell', () => {
       'aria-current',
       'page',
     );
+
+    for (const label of ['Colors', 'Typography', 'Spacing']) {
+      await user.click(within(nav).getByRole('button', { name: label }));
+      expect(screen.getByRole('heading', { level: 1, name: label })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Scan page' })).toBeInTheDocument();
+      expect(within(nav).getByRole('button', { name: label })).toHaveAttribute('aria-current', 'page');
+    }
 
     for (const id of planned) {
       const feature = PLANNED_FEATURES[id];

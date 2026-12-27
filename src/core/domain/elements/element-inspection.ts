@@ -35,7 +35,7 @@ export interface ElementRef {
   readonly elementId: string;
   readonly tagName: string;
   readonly domId: string | null;
-  readonly classNames: readonly string[];
+  readonly classNames: string[];
 }
 
 export interface ElementAttribute {
@@ -80,18 +80,18 @@ export interface ElementSnapshot {
   readonly elementId: string;
   readonly tagName: string;
   readonly domId: string | null;
-  readonly classNames: readonly string[];
+  readonly classNames: string[];
   readonly domPath: string;
   /** Root → inspected element. The last entry always describes the inspected element itself. */
-  readonly ancestry: readonly ElementRef[];
+  readonly ancestry: ElementRef[];
   readonly ancestryTruncated: boolean;
-  readonly attributes: readonly ElementAttribute[];
+  readonly attributes: ElementAttribute[];
   readonly attributesTruncated: boolean;
   readonly textPreview: string;
   readonly textTruncated: boolean;
   readonly rect: ElementRect;
   readonly boxModel: BoxModel;
-  readonly computedStyles: readonly ComputedStyleEntry[];
+  readonly computedStyles: ComputedStyleEntry[];
 }
 
 export interface ComputedStyleGroup {

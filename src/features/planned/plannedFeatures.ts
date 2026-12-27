@@ -1,5 +1,4 @@
 export const PLANNED_FEATURE_IDS = [
-  'inspector',
   'colors',
   'typography',
   'spacing',
@@ -20,19 +19,6 @@ export interface PlannedFeature {
 }
 
 export const PLANNED_FEATURES: Record<PlannedFeatureId, PlannedFeature> = {
-  inspector: {
-    id: 'inspector',
-    title: 'Inspector',
-    phase: 2,
-    summary: 'Element picker, DOM ancestry, computed styles, and box model.',
-    detail:
-      'Hover-highlight and select any element to inspect its DOM path, attributes, computed CSS, and box model using native browser APIs.',
-    highlights: [
-      'Hover highlighting and keyboard selection',
-      'DOM ancestry, attributes, and text preview',
-      'Computed styles and box model details',
-    ],
-  },
   colors: {
     id: 'colors',
     title: 'Colors',
@@ -117,7 +103,7 @@ export interface RoadmapPhase {
   readonly phase: number;
   readonly title: string;
   readonly detail: string;
-  readonly status: 'current' | 'planned';
+  readonly status: 'done' | 'current' | 'planned';
 }
 
 export const ROADMAP_PHASES: readonly RoadmapPhase[] = [
@@ -125,13 +111,13 @@ export const ROADMAP_PHASES: readonly RoadmapPhase[] = [
     phase: 1,
     title: 'Foundation',
     detail: 'Runtime shell, typed messaging, local settings, and the branded side panel.',
-    status: 'current',
+    status: 'done',
   },
   {
     phase: 2,
     title: 'Element inspector',
     detail: 'Pick elements and inspect DOM ancestry, computed styles, and the box model.',
-    status: 'planned',
+    status: 'current',
   },
   {
     phase: 3,

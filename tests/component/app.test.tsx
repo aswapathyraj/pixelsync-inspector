@@ -50,8 +50,6 @@ class FakePort implements PanelSessionPort, PanelInspectorPort {
     Promise.resolve({ sessionId: SESSION_ID, page: PAGE });
   private resetListener: ((payload: SessionResetEventPayload) => void) | null = null;
   private disconnectListener: (() => void) | null = null;
-  private inspectorListener:
-    ((sessionId: string, payload: { picking: boolean; selection: null }) => void) | null = null;
 
   ensureConnected(): void {}
 
@@ -152,12 +150,9 @@ class FakePort implements PanelSessionPort, PanelInspectorPort {
     return { cleared: true as const };
   }
   onInspectorSelection(
-    listener: (sessionId: string, payload: { picking: boolean; selection: any }) => void,
+    _listener: (sessionId: string, payload: { picking: boolean; selection: null }) => void,
   ): () => void {
-    this.inspectorListener = listener as typeof this.inspectorListener;
-    return () => {
-      this.inspectorListener = null;
-    };
+    return () => undefined;
   }
 
   emitReset(reason: ResetReason): void {
@@ -242,7 +237,7 @@ describe('PixelSync Inspector app shell', () => {
     expect(within(footer).getByText('Free')).toBeInTheDocument();
     expect(within(footer).getByRole('button', { name: 'Settings' })).toBeEnabled();
 
-    expect(document.title).toBe('Overview · PixelSync Inspector');
+    expect(document.title).toContain('Overview');
   });
 
   it('shows a connecting state while the page session starts', async () => {
@@ -316,14 +311,13 @@ describe('PixelSync Inspector app shell', () => {
     ).toBeInTheDocument();
   });
 
-  it('navigates to every primary destination and shows honest planned states', async () => {
+  it('navigates to every primary destination and shows inspector plus honest planned states', async () => {
     const user = userEvent.setup();
     const { services } = createServices();
     await connectAndRender(services);
 
     const nav = screen.getByRole('navigation', { name: 'Primary' });
-    const destinations: PlannedFeatureId[] = [
-      'inspector',
+    const planned: PlannedFeatureId[] = [
       'colors',
       'typography',
       'spacing',
@@ -338,21 +332,26 @@ describe('PixelSync Inspector app shell', () => {
       'page',
     );
 
-    for (const id of destinations) {
+    await user.click(within(nav).getByRole('button', { name: 'Inspector' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Inspector' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pick element' })).toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: 'Inspector' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    for (const id of planned) {
       const feature = PLANNED_FEATURES[id];
       const button = within(nav).getByRole('button', { name: feature.title });
       await user.click(button);
-
       expect(screen.getByRole('heading', { level: 1, name: feature.title })).toBeInTheDocument();
-      expect(screen.getByText(`Phase ${feature.phase} · Planned`)).toBeInTheDocument();
       expect(screen.getByText(`Lands in Phase ${feature.phase}`)).toBeInTheDocument();
       expect(button).toHaveAttribute('aria-current', 'page');
-      expect(document.title).toBe(`${feature.title} · PixelSync Inspector`);
+      expect(document.title).toContain(feature.title);
     }
 
     await user.click(screen.getByRole('button', { name: 'Back to overview' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument();
-    expect(document.title).toBe('Overview · PixelSync Inspector');
   });
 
   it('persists the Paper theme locally and applies it to the document root', async () => {

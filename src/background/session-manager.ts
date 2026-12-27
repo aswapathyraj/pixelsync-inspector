@@ -256,10 +256,7 @@ export class SessionManager {
       SuccessResponseEnvelope<PanelResponseData<PanelRequestType>> | ErrorResponseEnvelope;
     try {
       const data = await this.dispatchPanelRequest(connection, request);
-      response = createSuccessResponse(
-        request.requestId,
-        data as PanelResponseData<PanelRequestType>,
-      );
+      response = createSuccessResponse(request.requestId, data);
     } catch (error) {
       response = createErrorResponse(
         request.requestId,

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { DEFAULT_VIEW, VIEW_TITLES, type ViewId } from '@/app/routing/views';
-import { useSessionState, useSettingsState } from '@/app/store/hooks';
+import { useInspectorState, useSessionState, useSettingsState } from '@/app/store/hooks';
+import { InspectorView } from '@/features/inspector/InspectorView';
 import { OverviewView } from '@/features/overview/OverviewView';
 import { PlannedFeatureView } from '@/features/planned/PlannedFeatureView';
 import { PLANNED_FEATURES } from '@/features/planned/plannedFeatures';
@@ -12,6 +13,7 @@ import { SidePanelShell } from '@/sidepanel/SidePanelShell';
 export function App() {
   const services = useAppServices();
   const sessionState = useSessionState();
+  const inspectorState = useInspectorState();
   const settingsState = useSettingsState();
   const [view, setView] = useState<ViewId>(DEFAULT_VIEW);
 
@@ -43,6 +45,34 @@ export function App() {
     switch (view) {
       case 'overview':
         return <OverviewView state={sessionState} onConnect={handleConnect} />;
+      case 'inspector':
+        return (
+          <InspectorView
+            sessionState={sessionState}
+            inspector={inspectorState}
+            onStartPicker={() => {
+              void services.inspector.startPicker();
+            }}
+            onStopPicker={() => {
+              void services.inspector.stopPicker();
+            }}
+            onStepPicker={(direction) => {
+              void services.inspector.stepPicker(direction);
+            }}
+            onConfirmPicker={() => {
+              void services.inspector.confirmPicker();
+            }}
+            onInspectElement={(elementId) => {
+              void services.inspector.inspectElement(elementId);
+            }}
+            onClearSelection={() => {
+              void services.inspector.clearSelection();
+            }}
+            onDismissError={() => {
+              services.inspector.dismissError();
+            }}
+          />
+        );
       case 'settings':
         return (
           <SettingsView

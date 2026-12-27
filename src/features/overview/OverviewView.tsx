@@ -1,4 +1,4 @@
-import { CircleCheck, RefreshCw } from 'lucide-react';
+﻿import { CircleCheck, RefreshCw } from 'lucide-react';
 import type { SessionState } from '@/core/application/session/inspection-session-service';
 import { HEARTBEAT_INTERVAL_MS } from '@/core/contracts/protocol';
 import { ROADMAP_PHASES } from '@/features/planned/plannedFeatures';
@@ -22,12 +22,14 @@ const FOUNDATION_ITEMS = [
       'The toolbar action opens the panel and a validated handshake connects it to the active page.',
   },
   {
-    title: 'Typed, versioned messaging',
-    detail: 'Zod contracts guard every panel, background, and content message across the runtime.',
+    title: 'Element inspector',
+    detail:
+      'Pick an element to inspect its DOM path, ancestry, attributes, box model, and computed styles.',
   },
   {
-    title: 'Local appearance settings',
-    detail: 'Abyss and Paper themes persist in extension storage with no network access.',
+    title: 'Local, typed foundation',
+    detail:
+      'Versioned messaging, local settings, and strict boundaries keep the runtime predictable.',
   },
 ] as const;
 
@@ -39,9 +41,9 @@ export function OverviewView({ state, onConnect }: OverviewViewProps) {
   return (
     <div>
       <ViewHeader
-        eyebrow="Phase 1 · Foundation"
+        eyebrow="Phase 2 — Element inspector"
         title="Overview"
-        description="A live view of your inspection session and what is next for PixelSync Inspector."
+        description="A live view of your inspection session and the element inspector."
       />
 
       <div className="space-y-3">
@@ -172,7 +174,9 @@ export function OverviewView({ state, onConnect }: OverviewViewProps) {
                   'flex gap-2.5 rounded-xl border p-2.5',
                   item.status === 'current'
                     ? 'border-accent/35 bg-accent-soft'
-                    : 'border-line bg-elevated',
+                    : item.status === 'done'
+                      ? 'border-line bg-elevated'
+                      : 'border-line bg-elevated',
                 )}
               >
                 <span
@@ -180,7 +184,9 @@ export function OverviewView({ state, onConnect }: OverviewViewProps) {
                     'flex h-6 w-7 flex-none items-center justify-center rounded-md font-mono text-[10px] font-semibold',
                     item.status === 'current'
                       ? 'bg-accent text-accent-contrast'
-                      : 'bg-raised text-muted',
+                      : item.status === 'done'
+                        ? 'bg-accent-soft text-accent'
+                        : 'bg-raised text-muted',
                   )}
                 >
                   {String(item.phase).padStart(2, '0')}
@@ -193,6 +199,10 @@ export function OverviewView({ state, onConnect }: OverviewViewProps) {
                     {item.status === 'current' ? (
                       <span className="rounded-full bg-accent px-1.5 py-0.5 text-[9px] font-bold uppercase leading-none tracking-[0.1em] text-accent-contrast">
                         Now
+                      </span>
+                    ) : item.status === 'done' ? (
+                      <span className="rounded-full border border-accent/30 bg-accent-soft px-1.5 py-0.5 text-[9px] font-bold uppercase leading-none tracking-[0.1em] text-accent">
+                        Done
                       </span>
                     ) : null}
                   </div>

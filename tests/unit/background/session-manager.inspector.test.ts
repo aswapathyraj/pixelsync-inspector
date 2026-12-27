@@ -7,7 +7,7 @@ import {
   type TabsLookup,
 } from '@/background/session-manager';
 import { createRandomId } from '@/core/contracts/ids';
-import type { ContentCommandRequest, HandshakeResponseData } from '@/core/contracts/messages';
+import type { HandshakeResponseData } from '@/core/contracts/messages';
 import { PANEL_PORT_NAME } from '@/core/contracts/protocol';
 
 const RUNTIME_ID = 'abcdefghijklmnopabcdefghijklmnop';
@@ -175,8 +175,8 @@ describe('SessionManager inspector routing', () => {
     };
     port.emit(start);
     await settle();
-    const startResp = port.responses().find((r) => r.requestId === start.requestId) as any;
-    const sessionId = startResp.data.sessionId as string;
+    const startResp = port.responses().find((r) => r.requestId === start.requestId);
+    const sessionId = (startResp?.['data'] as { sessionId?: string } | undefined)?.sessionId ?? '';
 
     const pick = {
       protocolVersion: 1,
@@ -187,6 +187,7 @@ describe('SessionManager inspector routing', () => {
     };
     port.emit(pick);
     await settle();
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- vitest mock assertion
     expect(contentClient.startPicker).toHaveBeenCalledWith(101, sessionId);
     expect(port.responses().find((r) => r.requestId === pick.requestId)).toMatchObject({
       ok: true,
@@ -214,7 +215,7 @@ describe('SessionManager inspector routing', () => {
     expect(ack).toMatchObject({ ok: true, data: { acknowledged: true } });
     const event = port
       .responses()
-      .find((r) => r.kind === 'event' && r.type === 'inspector/selection') as any;
+      .find((r) => r.kind === 'event' && r.type === 'inspector/selection');
     expect(event).toMatchObject({
       sessionId,
       type: 'inspector/selection',
@@ -234,8 +235,11 @@ describe('SessionManager inspector routing', () => {
     };
     port.emit(start);
     await settle();
-    const sessionId = (port.responses().find((r) => r.requestId === start.requestId) as any).data
-      .sessionId as string;
+    const sessionId = (
+      port.responses().find((r) => r.requestId === start.requestId)?.['data'] as {
+        sessionId?: string;
+      }
+    ).sessionId;
 
     const other = new FakePort();
     manager.handlePanelPort(other);

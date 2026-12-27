@@ -108,5 +108,11 @@ function handleCommand(
       lease.release(request.payload.sessionId);
       return createSuccessResponse(request.requestId, { released: true as const });
     }
+    default: {
+      return createErrorResponse(
+        request.requestId,
+        createAppError('INVALID_MESSAGE', 'The content runtime does not support this command.'),
+      );
+    }
   }
 }

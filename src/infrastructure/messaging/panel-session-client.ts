@@ -248,8 +248,10 @@ export class ChromePanelSessionClient implements PanelSessionPort {
   private handleIncomingMessage(raw: unknown): void {
     const event = ServerEventSchema.safeParse(raw);
     if (event.success) {
-      for (const listener of [...this.resetListeners]) {
-        listener(event.data.payload);
+      if (event.data.type === 'session/reset') {
+        for (const listener of [...this.resetListeners]) {
+          listener(event.data.payload);
+        }
       }
       return;
     }

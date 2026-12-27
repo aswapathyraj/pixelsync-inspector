@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
-export type IdPrefix = 'req' | 'sess' | 'inst' | 'doc';
+export type IdPrefix = 'req' | 'sess' | 'inst' | 'doc' | 'el';
 
 const ID_BYTES = 12;
-const ID_PATTERN = /^(?:req|sess|inst|doc)_[0-9a-f]{24}$/;
+const ID_PATTERN = /^(?:req|sess|inst|doc|el)_[0-9a-f]{24}$/;
 
 function randomHex(byteLength: number): string {
   const bytes = new Uint8Array(byteLength);
@@ -38,3 +38,9 @@ export const DocumentIdSchema = z
   .string()
   .regex(ID_PATTERN, 'Invalid document identifier')
   .refine((value) => value.startsWith('doc_'), 'Document IDs must use the doc_ prefix');
+
+/** Stable-per-document identifier for an element known to the content runtime. */
+export const ElementIdSchema = z
+  .string()
+  .regex(ID_PATTERN, 'Invalid element identifier')
+  .refine((value) => value.startsWith('el_'), 'Element IDs must use the el_ prefix');

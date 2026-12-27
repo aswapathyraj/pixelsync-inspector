@@ -3,6 +3,7 @@ import { AppErrorSchema, createAppError } from '@/core/contracts/errors';
 import {
   createRandomId,
   DocumentIdSchema,
+  ElementIdSchema,
   InstanceIdSchema,
   RequestIdSchema,
   SessionIdSchema,
@@ -11,21 +12,27 @@ import {
   ActionInvokedSignalSchema,
   ContentCommandRequestSchema,
   ContentLeaseExpiredRequestSchema,
+  ContentReportSelectionRequestSchema,
   createActionInvokedSignal,
   createErrorResponse,
   createSuccessResponse,
   ErrorResponseEnvelopeSchema,
   extractRequestId,
   HandshakeResponseDataSchema,
+  InspectorSelectionEventSchema,
+  PANEL_RESPONSE_DATA_SCHEMAS,
   PanelRequestSchema,
   parseContentCommandRequest,
   parseContentLeaseExpiredRequest,
+  parseContentReportSelectionRequest,
   parsePanelRequest,
   RawResponseEnvelopeSchema,
+  ServerEventSchema,
   SessionResetEventSchema,
   SessionStartRequestSchema,
 } from '@/core/contracts/messages';
 import { PageIdentitySchema } from '@/core/contracts/page';
+import { ELEMENT_ID, makeElementSnapshot } from '../../fixtures/element';
 import { PROTOCOL_VERSION } from '@/core/contracts/protocol';
 import {
   DEFAULT_SETTINGS,
@@ -41,6 +48,7 @@ const ids = {
   sess: createRandomId('sess'),
   inst: createRandomId('inst'),
   doc: createRandomId('doc'),
+  el: createRandomId('el'),
 };
 
 const page = {
@@ -52,7 +60,7 @@ const page = {
 
 describe('contract identifiers', () => {
   it('generates prefixed random identifiers with the expected shape', () => {
-    for (const prefix of ['req', 'sess', 'inst', 'doc'] as const) {
+    for (const prefix of ['req', 'sess', 'inst', 'doc', 'el'] as const) {
       const id = createRandomId(prefix);
       expect(id).toMatch(new RegExp(`^${prefix}_[0-9a-f]{24}$`));
     }
@@ -64,11 +72,15 @@ describe('contract identifiers', () => {
     expect(SessionIdSchema.safeParse(ids.sess).success).toBe(true);
     expect(InstanceIdSchema.safeParse(ids.inst).success).toBe(true);
     expect(DocumentIdSchema.safeParse(ids.doc).success).toBe(true);
+    expect(ElementIdSchema.safeParse(ids.el).success).toBe(true);
+    expect(ElementIdSchema.safeParse(ELEMENT_ID).success).toBe(true);
 
     expect(RequestIdSchema.safeParse(ids.sess).success).toBe(false);
     expect(SessionIdSchema.safeParse(ids.req).success).toBe(false);
     expect(InstanceIdSchema.safeParse(ids.doc).success).toBe(false);
     expect(DocumentIdSchema.safeParse(ids.inst).success).toBe(false);
+    expect(ElementIdSchema.safeParse(ids.sess).success).toBe(false);
+    expect(ElementIdSchema.safeParse(ids.doc).success).toBe(false);
     expect(RequestIdSchema.safeParse('req_short').success).toBe(false);
     expect(RequestIdSchema.safeParse('req_GGGGGGGGGGGGGGGGGGGGGGGG').success).toBe(false);
     expect(RequestIdSchema.safeParse(42).success).toBe(false);
@@ -141,6 +153,54 @@ describe('message contracts', () => {
     expect(parsePanelRequest(null)).toBeNull();
   });
 
+  it('parses inspector panel requests', () => {
+    const base = {
+      protocolVersion: PROTOCOL_VERSION,
+      kind: 'request',
+      requestId: ids.req,
+    };
+    const requests = [
+      { ...base, type: 'inspector/start-picker', payload: { sessionId: ids.sess } },
+      { ...base, type: 'inspector/stop-picker', payload: { sessionId: ids.sess } },
+      {
+        ...base,
+        type: 'inspector/step-picker',
+        payload: { sessionId: ids.sess, direction: 'next-sibling' },
+      },
+      { ...base, type: 'inspector/confirm-picker', payload: { sessionId: ids.sess } },
+      {
+        ...base,
+        type: 'inspector/inspect-element',
+        payload: { sessionId: ids.sess, elementId: ids.el },
+      },
+      { ...base, type: 'inspector/clear-selection', payload: { sessionId: ids.sess } },
+    ];
+    for (const request of requests) {
+      expect(parsePanelRequest(request)).toEqual(request);
+    }
+    expect(
+      PanelRequestSchema.safeParse({
+        ...base,
+        type: 'inspector/step-picker',
+        payload: { sessionId: ids.sess, direction: 'sideways' },
+      }).success,
+    ).toBe(false);
+    expect(
+      PanelRequestSchema.safeParse({
+        ...base,
+        type: 'inspector/inspect-element',
+        payload: { sessionId: ids.sess, elementId: ids.sess },
+      }).success,
+    ).toBe(false);
+    expect(
+      PanelRequestSchema.safeParse({
+        ...base,
+        type: 'inspector/clear-selection',
+        payload: { sessionId: ids.sess, extra: true },
+      }).success,
+    ).toBe(false);
+  });
+
   it('parses content commands', () => {
     const base = {
       protocolVersion: PROTOCOL_VERSION,
@@ -187,6 +247,40 @@ describe('message contracts', () => {
       }).success,
     ).toBe(false);
     expect(parseContentCommandRequest('nope')).toBeNull();
+
+    const inspectorCommands = [
+      { ...base, type: 'content/start-picker', payload: { sessionId: ids.sess } },
+      { ...base, type: 'content/stop-picker', payload: { sessionId: ids.sess } },
+      {
+        ...base,
+        type: 'content/step-picker',
+        payload: { sessionId: ids.sess, direction: 'parent' },
+      },
+      { ...base, type: 'content/confirm-picker', payload: { sessionId: ids.sess } },
+      {
+        ...base,
+        type: 'content/inspect-element',
+        payload: { sessionId: ids.sess, elementId: ids.el },
+      },
+      { ...base, type: 'content/clear-selection', payload: { sessionId: ids.sess } },
+    ];
+    for (const command of inspectorCommands) {
+      expect(parseContentCommandRequest(command)).toEqual(command);
+    }
+    expect(
+      ContentCommandRequestSchema.safeParse({
+        ...base,
+        type: 'content/start-picker',
+        payload: {},
+      }).success,
+    ).toBe(false);
+    expect(
+      ContentCommandRequestSchema.safeParse({
+        ...base,
+        type: 'content/step-picker',
+        payload: { sessionId: ids.sess, direction: 'child' },
+      }).success,
+    ).toBe(false);
   });
 
   it('parses content lease expiry reports', () => {
@@ -202,6 +296,43 @@ describe('message contracts', () => {
       false,
     );
     expect(parseContentLeaseExpiredRequest({ ...report, payload: {} })).toBeNull();
+  });
+
+  it('parses content selection reports', () => {
+    const selection = makeElementSnapshot();
+    const report = {
+      protocolVersion: PROTOCOL_VERSION,
+      kind: 'request',
+      requestId: ids.req,
+      type: 'content/report-selection',
+      payload: {
+        sessionId: ids.sess,
+        instanceId: ids.inst,
+        documentId: ids.doc,
+        picking: true,
+        selection,
+      },
+    };
+    expect(parseContentReportSelectionRequest(report)).toEqual(report);
+    expect(ContentReportSelectionRequestSchema.safeParse(report).success).toBe(true);
+    expect(
+      ContentReportSelectionRequestSchema.safeParse({
+        ...report,
+        payload: { ...report.payload, selection: { ...selection, domPath: '' } },
+      }).success,
+    ).toBe(false);
+    expect(
+      parseContentReportSelectionRequest({
+        ...report,
+        payload: { ...report.payload, picking: 'yes' },
+      }),
+    ).toBeNull();
+    expect(
+      parseContentReportSelectionRequest({
+        ...report,
+        payload: { ...report.payload, selection: null },
+      })?.payload.selection,
+    ).toBeNull();
   });
 
   it('builds and validates response envelopes', () => {
@@ -259,6 +390,73 @@ describe('message contracts', () => {
     });
     expect(ActionInvokedSignalSchema.safeParse(signal).success).toBe(true);
     expect(ActionInvokedSignalSchema.safeParse({ ...signal, kind: 'event' }).success).toBe(false);
+  });
+
+  it('validates inspector selection events and panel response schemas', () => {
+    const selection = makeElementSnapshot();
+    const event = {
+      protocolVersion: 1,
+      kind: 'event',
+      sessionId: ids.sess,
+      seq: 2,
+      type: 'inspector/selection',
+      payload: { picking: false, selection },
+    };
+    expect(InspectorSelectionEventSchema.parse(event)).toEqual(event);
+    expect(ServerEventSchema.parse(event)).toEqual(event);
+    expect(ServerEventSchema.safeParse({ ...event, payload: { picking: false } }).success).toBe(
+      false,
+    );
+    expect(
+      ServerEventSchema.safeParse({
+        ...event,
+        payload: { picking: false, selection: { ...selection, domPath: '' } },
+      }).success,
+    ).toBe(false);
+
+    expect(Object.keys(PANEL_RESPONSE_DATA_SCHEMAS).sort()).toEqual([
+      'inspector/clear-selection',
+      'inspector/confirm-picker',
+      'inspector/inspect-element',
+      'inspector/start-picker',
+      'inspector/step-picker',
+      'inspector/stop-picker',
+      'session/heartbeat',
+      'session/start',
+    ]);
+    const candidate = {
+      elementId: ELEMENT_ID,
+      tagName: 'button',
+      domId: 'primary-action',
+      classNames: ['button-primary'],
+    };
+    expect(
+      PANEL_RESPONSE_DATA_SCHEMAS['inspector/start-picker'].parse({
+        picking: true,
+        candidate,
+      }),
+    ).toEqual({ picking: true, candidate });
+    expect(PANEL_RESPONSE_DATA_SCHEMAS['inspector/step-picker'].parse({ candidate: null })).toEqual(
+      { candidate: null },
+    );
+    expect(
+      PANEL_RESPONSE_DATA_SCHEMAS['inspector/confirm-picker'].parse({
+        picking: false,
+        selection,
+      }),
+    ).toEqual({ picking: false, selection });
+    expect(PANEL_RESPONSE_DATA_SCHEMAS['inspector/inspect-element'].parse({ selection })).toEqual({
+      selection,
+    });
+    expect(
+      PANEL_RESPONSE_DATA_SCHEMAS['inspector/clear-selection'].parse({ cleared: true }),
+    ).toEqual({ cleared: true });
+    expect(
+      PANEL_RESPONSE_DATA_SCHEMAS['inspector/confirm-picker'].safeParse({
+        picking: true,
+        selection,
+      }).success,
+    ).toBe(false);
   });
 
   it('extracts only valid request IDs from arbitrary values', () => {

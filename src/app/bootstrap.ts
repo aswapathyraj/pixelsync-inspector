@@ -1,0 +1,17 @@
+import { InspectionSessionService } from '@/core/application/session/inspection-session-service';
+import { SettingsStore } from '@/core/application/settings/settings-store';
+import { ChromePanelSessionClient } from '@/infrastructure/messaging/panel-session-client';
+import { ChromeSettingsKeyValueStore } from '@/infrastructure/storage/chrome-key-value-store';
+import { ChromeSettingsRepository } from '@/infrastructure/storage/chrome-settings-repository';
+import type { AppServices } from '@/shared/services/app-services';
+
+/** Composition root for the side panel: wires Chrome adapters into application services. */
+export function createAppServices(): AppServices {
+  const client = new ChromePanelSessionClient();
+  const session = new InspectionSessionService(client);
+  const settingsRepository = new ChromeSettingsRepository(
+    new ChromeSettingsKeyValueStore(chrome.storage.local),
+  );
+  const settings = new SettingsStore(settingsRepository);
+  return { session, settings };
+}

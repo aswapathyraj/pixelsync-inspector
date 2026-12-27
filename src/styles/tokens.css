@@ -1,0 +1,131 @@
+/* ============================================================
+   PixelSync Studio — Design Tokens (Inspector adaptation)
+   Source: pixelsync/assets/tokens.css · Version 1.0 · December 2026
+   Font families map to the self-hosted Fontsource variable families.
+   ============================================================ */
+
+:root {
+  /* ---------- Raw palette ---------- */
+  --ps-abyss: #0b0d0f;
+  --ps-surface: #14171a;
+  --ps-raised: #1b1f23;
+  --ps-line: #262b30;
+  --ps-snow: #e9ecef;
+  --ps-ash: #9ba3ab;
+  --ps-smoke: #6c757d;
+  --ps-signal: #00e5a0;
+  --ps-signal-soft: rgba(0, 229, 160, 0.12);
+  --ps-on-signal: #00261a;
+  --ps-forest: #00875a;
+  --ps-forest-text: #007a50;
+  --ps-paper: #f5f6f8;
+  --ps-white: #ffffff;
+  --ps-ink: #14171a;
+  --ps-slate: #5a646e;
+  --ps-warning: #f5a524;
+  --ps-danger: #ff5a5f;
+  --ps-info: #4aa8ff;
+  --ps-violet: #a78bfa;
+
+  /* ---------- Semantic — dark (default, Abyss) ---------- */
+  --ps-bg: var(--ps-abyss);
+  --ps-bg-elevated: var(--ps-surface);
+  --ps-bg-raised: var(--ps-raised);
+  --ps-border: var(--ps-line);
+  --ps-text: var(--ps-snow);
+  --ps-text-muted: var(--ps-ash);
+  --ps-text-faint: var(--ps-smoke);
+  --ps-accent: var(--ps-signal);
+  --ps-accent-soft: var(--ps-signal-soft);
+  --ps-accent-contrast: var(--ps-on-signal);
+  --ps-focus: #7cffd4;
+
+  /* ---------- Typography ---------- */
+  --ps-font-display:
+    'Space Grotesk Variable', 'Space Grotesk', 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --ps-font-body: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ps-font-mono:
+    'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  --ps-weight-regular: 400;
+  --ps-weight-medium: 500;
+  --ps-weight-semibold: 600;
+  --ps-weight-bold: 700;
+
+  /* Fluid type scale */
+  --ps-text-display: clamp(2.75rem, 1.6rem + 5.2vw, 4.5rem);
+  --ps-text-h1: clamp(2.25rem, 1.5rem + 3.2vw, 3.5rem);
+  --ps-text-h2: clamp(1.875rem, 1.4rem + 2vw, 2.5rem);
+  --ps-text-h3: clamp(1.5rem, 1.25rem + 1vw, 1.75rem);
+  --ps-text-h4: clamp(1.25rem, 1.15rem + 0.4vw, 1.375rem);
+  --ps-text-lead: clamp(1.125rem, 1.05rem + 0.3vw, 1.25rem);
+  --ps-text-body: 1.0625rem;
+  --ps-text-small: 0.875rem;
+  --ps-text-caption: 0.75rem;
+  --ps-text-code: 0.875rem;
+
+  --ps-leading-display: 0.95;
+  --ps-leading-heading: 1.08;
+  --ps-leading-body: 1.65;
+  --ps-tracking-display: -0.035em;
+  --ps-tracking-heading: -0.02em;
+  --ps-tracking-label: 0.14em;
+
+  /* ---------- Spacing ---------- */
+  --ps-space-1: 0.25rem; /* 4px */
+  --ps-space-2: 0.5rem; /* 8px */
+  --ps-space-3: 0.75rem; /* 12px */
+  --ps-space-4: 1rem; /* 16px */
+  --ps-space-5: 1.5rem; /* 24px */
+  --ps-space-6: 2rem; /* 32px */
+  --ps-space-7: 3rem; /* 48px */
+  --ps-space-8: 4rem; /* 64px */
+  --ps-space-9: 6rem; /* 96px */
+  --ps-space-10: 8rem; /* 128px */
+
+  /* ---------- Radius ---------- */
+  --ps-radius-sm: 8px;
+  --ps-radius-md: 12px;
+  --ps-radius-lg: 16px;
+  --ps-radius-xl: 24px;
+  --ps-radius-full: 999px;
+
+  /* ---------- Shadows ---------- */
+  --ps-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --ps-shadow-md: 0 12px 32px rgba(0, 0, 0, 0.32);
+  --ps-shadow-glow: 0 0 40px rgba(0, 229, 160, 0.15);
+
+  /* ---------- Motion ---------- */
+  --ps-duration-fast: 150ms;
+  --ps-duration-base: 250ms;
+  --ps-duration-slow: 450ms;
+  --ps-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ps-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* ---------- Z-index ---------- */
+  --ps-z-base: 0;
+  --ps-z-dropdown: 100;
+  --ps-z-sticky: 200;
+  --ps-z-modal: 300;
+  --ps-z-toast: 400;
+
+  /* ---------- Inspector shell ---------- */
+  --ps-rail-width: 48px;
+}
+
+/* ---------- Light theme (Paper) ---------- */
+[data-theme='light'] {
+  --ps-bg: var(--ps-paper);
+  --ps-bg-elevated: var(--ps-white);
+  --ps-bg-raised: #eef1f3;
+  --ps-border: #e2e6ea;
+  --ps-text: var(--ps-ink);
+  --ps-text-muted: var(--ps-slate);
+  --ps-text-faint: #7a848d;
+  --ps-accent: var(--ps-forest-text);
+  --ps-accent-soft: rgba(0, 122, 80, 0.1);
+  --ps-accent-contrast: #ffffff;
+  --ps-focus: #005c3d;
+  --ps-shadow-sm: 0 1px 2px rgba(20, 23, 26, 0.08);
+  --ps-shadow-md: 0 12px 32px rgba(20, 23, 26, 0.14);
+}

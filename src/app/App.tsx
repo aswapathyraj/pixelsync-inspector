@@ -1,0 +1,74 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { DEFAULT_VIEW, VIEW_TITLES, type ViewId } from '@/app/routing/views';
+import { useSessionState, useSettingsState } from '@/app/store/hooks';
+import { OverviewView } from '@/features/overview/OverviewView';
+import { PlannedFeatureView } from '@/features/planned/PlannedFeatureView';
+import { PLANNED_FEATURES } from '@/features/planned/plannedFeatures';
+import { SettingsView } from '@/features/settings/SettingsView';
+import { applyTheme } from '@/shared/lib/theme';
+import { useAppServices } from '@/shared/services/app-services';
+import { SidePanelShell } from '@/sidepanel/SidePanelShell';
+
+export function App() {
+  const services = useAppServices();
+  const sessionState = useSessionState();
+  const settingsState = useSettingsState();
+  const [view, setView] = useState<ViewId>(DEFAULT_VIEW);
+
+  useEffect(() => {
+    applyTheme(settingsState.settings.theme, document.documentElement);
+  }, [settingsState.settings.theme]);
+
+  useEffect(() => {
+    document.title = `${VIEW_TITLES[view]} · PixelSync Inspector`;
+  }, [view]);
+
+  useEffect(() => {
+    // No cleanup: React StrictMode remounts must not tear down the live session.
+    void services.settings.load();
+    void services.session.connect();
+  }, [services]);
+
+  const handleConnect = (): void => {
+    void services.session.connect(true);
+  };
+
+  const renderView = (): ReactNode => {
+    switch (view) {
+      case 'overview':
+        return <OverviewView state={sessionState} onConnect={handleConnect} />;
+      case 'settings':
+        return (
+          <SettingsView
+            state={settingsState}
+            onSelectTheme={(theme) => {
+              void services.settings.setTheme(theme);
+            }}
+            onDismissSaveError={services.settings.clearSaveError}
+          />
+        );
+      default:
+        return (
+          <PlannedFeatureView
+            feature={PLANNED_FEATURES[view]}
+            onBackToOverview={() => {
+              setView('overview');
+            }}
+          />
+        );
+    }
+  };
+
+  return (
+    <SidePanelShell
+      activeView={view}
+      sessionState={sessionState}
+      onNavigate={setView}
+      onOpenSettings={() => {
+        setView('settings');
+      }}
+    >
+      {renderView()}
+    </SidePanelShell>
+  );
+}

@@ -1,0 +1,259 @@
+@import 'tailwindcss' source(none);
+@import './fonts.css';
+@import './tokens.css';
+
+/* Scan only application source so docs and test files never alter the shipped CSS. */
+@source '../**/*.ts';
+@source '../**/*.tsx';
+
+@theme inline {
+  --color-bg: var(--ps-bg);
+  --color-elevated: var(--ps-bg-elevated);
+  --color-raised: var(--ps-bg-raised);
+  --color-line: var(--ps-border);
+  --color-text: var(--ps-text);
+  --color-muted: var(--ps-text-muted);
+  --color-faint: var(--ps-text-faint);
+  --color-accent: var(--ps-accent);
+  --color-accent-soft: var(--ps-accent-soft);
+  --color-accent-contrast: var(--ps-accent-contrast);
+  --color-focus: var(--ps-focus);
+  --color-warning: var(--ps-warning);
+  --color-danger: var(--ps-danger);
+  --color-info: var(--ps-info);
+  --color-forest: var(--ps-forest);
+
+  --font-display: var(--ps-font-display);
+  --font-body: var(--ps-font-body);
+  --font-mono: var(--ps-font-mono);
+
+  --radius-sm: var(--ps-radius-sm);
+  --radius-md: var(--ps-radius-md);
+  --radius-lg: var(--ps-radius-lg);
+
+  --shadow-sm: var(--ps-shadow-sm);
+  --shadow-md: var(--ps-shadow-md);
+  --shadow-glow: var(--ps-shadow-glow);
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  html {
+    background: var(--ps-bg);
+    color-scheme: dark;
+  }
+
+  html[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  body {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--ps-bg);
+    color: var(--ps-text);
+    font-family: var(--ps-font-body);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  ::selection {
+    background: var(--ps-accent-soft);
+    color: var(--ps-text);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ps-focus);
+    outline-offset: 2px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ps-border) transparent;
+  }
+}
+
+/* ---------- Shell utilities ---------- */
+
+.ps-shell {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ps-main-scroll {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.ps-skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: var(--ps-z-toast);
+  transform: translateY(-200%);
+  border-radius: var(--ps-radius-sm);
+  border: 1px solid var(--ps-border);
+  background: var(--ps-bg-raised);
+  color: var(--ps-text);
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--ps-shadow-md);
+}
+
+.ps-skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+.ps-eyebrow {
+  font-family: var(--ps-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: var(--ps-tracking-label);
+  text-transform: uppercase;
+  color: var(--ps-accent);
+}
+
+.ps-live-card {
+  background:
+    radial-gradient(120% 110% at 100% 0%, var(--ps-accent-soft), transparent 58%),
+    var(--ps-bg-elevated);
+}
+
+.brand-mark-dark {
+  display: block;
+}
+
+.brand-mark-light {
+  display: none;
+}
+
+[data-theme='light'] .brand-mark-dark {
+  display: none;
+}
+
+[data-theme='light'] .brand-mark-light {
+  display: block;
+}
+
+.ps-theme-option:has(input:focus-visible) {
+  outline: 2px solid var(--ps-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Navigation rail tooltips ---------- */
+
+.nav-item {
+  position: relative;
+}
+
+.nav-tooltip {
+  pointer-events: none;
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  z-index: var(--ps-z-dropdown);
+  transform: translate(-4px, -50%);
+  opacity: 0;
+  visibility: hidden;
+  white-space: nowrap;
+  border: 1px solid var(--ps-border);
+  border-radius: var(--ps-radius-sm);
+  background: var(--ps-bg-raised);
+  color: var(--ps-text);
+  box-shadow: var(--ps-shadow-md);
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  /* Hide immediately on leave so the faded-out tooltip is never measurable at low contrast. */
+  transition:
+    opacity var(--ps-duration-fast) var(--ps-ease-out),
+    transform var(--ps-duration-fast) var(--ps-ease-out);
+}
+
+.nav-item:hover .nav-tooltip,
+.nav-item:focus-visible .nav-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+}
+
+/* The active destination's label is already the page heading; don't cover it with a tooltip. */
+.nav-item[aria-current='page'] .nav-tooltip {
+  display: none;
+}
+
+/* ---------- Loading indicator ---------- */
+
+.ps-spinner {
+  display: inline-block;
+  flex: none;
+  border-radius: 999px;
+  border: 2px solid var(--ps-border);
+  border-top-color: var(--ps-accent);
+  animation: ps-spin 700ms linear infinite;
+}
+
+@keyframes ps-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ps-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.ps-pulse {
+  animation: ps-pulse 1.8s var(--ps-ease-in-out) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .ps-pulse {
+    animation: none;
+  }
+}

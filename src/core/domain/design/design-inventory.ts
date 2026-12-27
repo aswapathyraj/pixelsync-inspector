@@ -156,7 +156,7 @@ export class DesignInventoryBuilder {
       .slice(0, MAX_COLOR_ITEMS)
       .map((item) => ({
         value: item.value,
-        usages: [...item.usages].sort() as ColorUsage[],
+        usages: [...item.usages].sort(),
         count: clampCount(item.count),
       }));
     const typography = [...this.typography.values()]

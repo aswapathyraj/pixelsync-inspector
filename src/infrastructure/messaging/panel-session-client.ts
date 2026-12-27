@@ -1,4 +1,5 @@
 import type { PanelDesignPort } from '@/core/application/ports/panel-design-port';
+import type { DesignInventoryContract } from '@/core/contracts/design';
 import type { PanelInspectorPort } from '@/core/application/ports/panel-inspector-port';
 import type { PanelSessionPort } from '@/core/application/ports/panel-session-port';
 import { createAppError, toAppError, type AppError } from '@/core/contracts/errors';
@@ -217,9 +218,7 @@ export class ChromePanelSessionClient
     return this.sendInspectorRequest('inspector/clear-selection', { sessionId });
   }
 
-  getDesignInventory(
-    sessionId: string,
-  ): Promise<{ inventory: import('@/core/contracts/design').DesignInventoryContract }> {
+  getDesignInventory(sessionId: string): Promise<{ inventory: DesignInventoryContract }> {
     return this.sendInspectorRequest('design/get-inventory', { sessionId });
   }
 

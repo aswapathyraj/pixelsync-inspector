@@ -21,9 +21,9 @@ const SESSION_LINE = /^Session [0-9a-f]{8} is active\./;
 const PRIMARY_DESTINATIONS = [
   { label: 'Overview', phase: null },
   { label: 'Inspector', phase: null },
-  { label: 'Colors', phase: 3 },
-  { label: 'Typography', phase: 3 },
-  { label: 'Spacing', phase: 3 },
+  { label: 'Colors', phase: null },
+  { label: 'Typography', phase: null },
+  { label: 'Spacing', phase: null },
   { label: 'Assets', phase: 5 },
   { label: 'Tokens', phase: 4 },
   { label: 'Collections', phase: 5 },
@@ -261,6 +261,12 @@ test('renders every destination without horizontal overflow at 320px and 600px',
         await expect(
           panel.getByRole('button', { name: 'Clear selection', exact: true }),
         ).toBeDisabled();
+      } else if (
+        destination.label === 'Colors' ||
+        destination.label === 'Typography' ||
+        destination.label === 'Spacing'
+      ) {
+        await expect(panel.getByRole('button', { name: 'Scan page', exact: true })).toBeVisible();
       } else if (destination.phase !== null) {
         await expect(
           panel.getByText(`Phase ${destination.phase} \u00B7 Planned`, { exact: true }),
@@ -480,4 +486,49 @@ test('inspects a selected element, supports keyboard picker flow, and cleans up 
 
   // sanity: service worker still alive
   expect(serviceWorker.url()).toContain('chrome-extension://');
+});
+test('scans the connected page for colors, typography, and spacing', async ({
+  extensionContext,
+  extensionId,
+  fixtureTabId,
+}) => {
+  test.setTimeout(90_000);
+  const panel = await openPanel(extensionContext, extensionId, fixtureTabId);
+  await waitForConnected(panel, FIXTURE_TITLE);
+
+  const nav = panel.getByRole('navigation', { name: 'Primary' });
+
+  await nav.getByRole('button', { name: 'Colors', exact: true }).click();
+  await expect(panel.getByRole('heading', { level: 1, name: 'Colors' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Scan page', exact: true }).click();
+  await expect(panel.getByText(/elements scanned/)).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible();
+  await expect(panel.locator('li').first()).toBeVisible();
+
+  await nav.getByRole('button', { name: 'Typography', exact: true }).click();
+  await expect(panel.getByRole('heading', { level: 1, name: 'Typography' })).toBeVisible();
+  await expect(panel.getByText(/elements scanned/)).toBeVisible();
+  await expect(panel.locator('li').first()).toBeVisible();
+
+  await nav.getByRole('button', { name: 'Spacing', exact: true }).click();
+  await expect(panel.getByRole('heading', { level: 1, name: 'Spacing' })).toBeVisible();
+  await expect(panel.getByText(/elements scanned/)).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible();
+
+  for (const width of [320, 600] as const) {
+    await panel.setViewportSize({ width, height: 840 });
+    for (const label of ['Colors', 'Typography', 'Spacing']) {
+      await nav.getByRole('button', { name: label, exact: true }).click();
+      const metrics = await measureOverflow(panel);
+      expect(metrics.documentScrollWidth, label + ' ' + width + ' doc').toBeLessThanOrEqual(
+        width + 1,
+      );
+      expect(metrics.mainScrollWidth, label + ' ' + width + ' main').toBeLessThanOrEqual(
+        metrics.mainClientWidth + 1,
+      );
+      expect(metrics.offenders, label + ' ' + width + ' offenders').toEqual([]);
+    }
+  }
+
+  expect(await axeViolations(panel), 'spacing after scan').toEqual([]);
 });

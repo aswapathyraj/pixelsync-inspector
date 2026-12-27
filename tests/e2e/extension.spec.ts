@@ -552,12 +552,12 @@ test('generates editable tokens and exports deterministic code', async ({
   await panel.getByRole('button', { name: 'Generate tokens', exact: true }).click();
   await expect(panel.getByRole('button', { name: 'Regenerate tokens', exact: true })).toBeVisible();
 
-  const nameInput = panel.getByLabel('color token name color-1');
+  const nameInput = panel.getByLabel('color token name color-1').first();
   await expect(nameInput).toBeVisible();
   await nameInput.fill('brand-primary');
   await expect(panel.getByLabel('color token name brand-primary')).toBeVisible();
 
-  const exportCode = panel.locator('pre code');
+  const exportCode = panel.getByLabel('Exported token code');
   await expect(exportCode).toContainText('--brand-primary:');
 
   await panel.getByRole('button', { name: 'JSON', exact: true }).click();

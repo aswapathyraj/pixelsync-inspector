@@ -171,9 +171,13 @@ export function TokensView({
                       </Button>
                     </div>
                   </div>
-                  <pre className="mt-3 max-h-72 overflow-auto rounded-xl border border-line bg-bg p-3 font-mono text-[10px] leading-relaxed text-text">
-                    <code>{tokenState.exportText}</code>
-                  </pre>
+                  <textarea
+                    readOnly
+                    aria-label="Exported token code"
+                    value={tokenState.exportText}
+                    spellCheck={false}
+                    className="mt-3 block max-h-72 min-h-40 w-full min-w-0 resize-y overflow-auto rounded-xl border border-line bg-bg p-3 font-mono text-[10px] leading-relaxed text-text"
+                  />
                 </section>
               </>
             )}

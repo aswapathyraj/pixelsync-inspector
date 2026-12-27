@@ -1,4 +1,4 @@
-export const PLANNED_FEATURE_IDS = ['assets', 'collections'] as const;
+export const PLANNED_FEATURE_IDS = ['collections'] as const;
 
 export type PlannedFeatureId = (typeof PLANNED_FEATURE_IDS)[number];
 
@@ -12,19 +12,6 @@ export interface PlannedFeature {
 }
 
 export const PLANNED_FEATURES: Record<PlannedFeatureId, PlannedFeature> = {
-  assets: {
-    id: 'assets',
-    title: 'Assets',
-    phase: 5,
-    summary: 'Images, icons, and visual assets referenced by the page.',
-    detail:
-      'Explore images, SVG icons, and background assets referenced by the inspected page, with dimensions and usage context kept local.',
-    highlights: [
-      'Images, SVGs, and background assets',
-      'Natural dimensions and usage context',
-      'Local-only asset metadata',
-    ],
-  },
   collections: {
     id: 'collections',
     title: 'Collections',
@@ -70,13 +57,13 @@ export const ROADMAP_PHASES: readonly RoadmapPhase[] = [
     phase: 4,
     title: 'Tokens & export',
     detail: 'Token engine with CSS variables, JSON, and Tailwind exporters.',
-    status: 'current',
+    status: 'done',
   },
   {
     phase: 5,
     title: 'Assets & collections',
     detail: 'Local asset explorer and saved design collections.',
-    status: 'planned',
+    status: 'current',
   },
   {
     phase: 6,

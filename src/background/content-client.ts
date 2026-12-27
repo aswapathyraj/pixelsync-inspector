@@ -6,6 +6,7 @@ import {
   ContentClearSelectionResponseDataSchema,
   ContentConfirmPickerResponseDataSchema,
   ContentDesignInventoryResponseDataSchema,
+  ContentAssetInventoryResponseDataSchema,
   ContentInspectElementResponseDataSchema,
   ContentPickerStateResponseDataSchema,
   ContentPickerStepResponseDataSchema,
@@ -21,6 +22,7 @@ import {
   type ContentCommandRequest,
   type ContentConfirmPickerRequest,
   type ContentGetDesignInventoryRequest,
+  type ContentGetAssetsInventoryRequest,
   type ContentHandshakeRequest,
   type ContentInspectElementRequest,
   type ContentReleaseRequest,
@@ -36,6 +38,7 @@ import {
   type RenewLeaseResponseData,
 } from '@/core/contracts/messages';
 import type { DesignInventoryContract } from '@/core/contracts/design';
+import type { AssetInventoryContract } from '@/core/contracts/assets';
 import type { PickerDirection } from '@/core/domain/elements/element-inspection';
 import { PROTOCOL_VERSION, REQUEST_TIMEOUT_MS } from '@/core/contracts/protocol';
 
@@ -80,6 +83,10 @@ export interface ContentClient {
     tabId: number,
     sessionId: string,
   ): Promise<{ inventory: DesignInventoryContract }>;
+  getAssetInventory(
+    tabId: number,
+    sessionId: string,
+  ): Promise<{ inventory: AssetInventoryContract }>;
   release(tabId: number, sessionId: string): Promise<ReleaseSessionResponseData>;
 }
 
@@ -245,6 +252,20 @@ export class ChromeContentClient implements ContentClient {
     return this.send(tabId, request, (data) =>
       ContentDesignInventoryResponseDataSchema.parse(data),
     );
+  }
+
+  getAssetInventory(
+    tabId: number,
+    sessionId: string,
+  ): Promise<{ inventory: AssetInventoryContract }> {
+    const request: ContentGetAssetsInventoryRequest = {
+      protocolVersion: PROTOCOL_VERSION,
+      kind: 'request',
+      requestId: createRandomId('req'),
+      type: 'content/get-assets-inventory',
+      payload: { sessionId },
+    };
+    return this.send(tabId, request, (data) => ContentAssetInventoryResponseDataSchema.parse(data));
   }
 
   private async send<T>(

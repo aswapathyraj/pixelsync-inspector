@@ -415,6 +415,7 @@ describe('message contracts', () => {
     ).toBe(false);
 
     expect(Object.keys(PANEL_RESPONSE_DATA_SCHEMAS).sort()).toEqual([
+      'assets/get-inventory',
       'design/get-inventory',
       'inspector/clear-selection',
       'inspector/confirm-picker',

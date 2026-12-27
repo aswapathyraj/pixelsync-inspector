@@ -12,6 +12,7 @@ import type {
   SettingsRepository,
 } from '@/core/application/ports/settings-repository';
 import { DesignInventoryService } from '@/core/application/design/design-inventory-service';
+import { AssetInventoryService } from '@/core/application/assets/asset-inventory-service';
 import { TokenService } from '@/core/application/tokens/token-service';
 import { ElementInspectorService } from '@/core/application/inspector/element-inspector-service';
 import { InspectionSessionService } from '@/core/application/session/inspection-session-service';
@@ -156,6 +157,11 @@ class FakePort implements PanelSessionPort, PanelInspectorPort {
       inventory: { scannedElements: 0, truncated: false, colors: [], typography: [], spacing: [] },
     };
   }
+  async getAssetInventory(_sessionId: string) {
+    return {
+      inventory: { scannedElements: 0, truncated: false, assets: [] },
+    };
+  }
   onInspectorSelection(
     _listener: (sessionId: string, payload: { picking: boolean; selection: null }) => void,
   ): () => void {
@@ -184,6 +190,7 @@ function createServices(repository: SettingsRepository = createSettingsRepositor
     session: new InspectionSessionService(port),
     inspector: new ElementInspectorService(port),
     designInventory: new DesignInventoryService(port),
+    assetInventory: new AssetInventoryService(port),
     tokens: new TokenService(),
     settings: new SettingsStore(repository),
   };
@@ -324,7 +331,7 @@ describe('PixelSync Inspector app shell', () => {
     await connectAndRender(services);
 
     const nav = screen.getByRole('navigation', { name: 'Primary' });
-    const planned: PlannedFeatureId[] = ['assets', 'collections'];
+    const planned: PlannedFeatureId[] = ['collections'];
 
     expect(within(nav).getAllByRole('button')).toHaveLength(8);
     expect(within(nav).getByRole('button', { name: 'Overview' })).toHaveAttribute(
@@ -353,6 +360,10 @@ describe('PixelSync Inspector app shell', () => {
     await user.click(within(nav).getByRole('button', { name: 'Tokens' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Tokens' })).toBeInTheDocument();
     expect(screen.getByText('Scan the page first')).toBeInTheDocument();
+
+    await user.click(within(nav).getByRole('button', { name: 'Assets' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Assets' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Scan page' })).toBeInTheDocument();
 
     for (const id of planned) {
       const feature = PLANNED_FEATURES[id];

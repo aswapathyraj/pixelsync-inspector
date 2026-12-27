@@ -1,5 +1,7 @@
 import type { PanelDesignPort } from '@/core/application/ports/panel-design-port';
+import type { PanelAssetsPort } from '@/core/application/ports/panel-assets-port';
 import type { DesignInventoryContract } from '@/core/contracts/design';
+import type { AssetInventoryContract } from '@/core/contracts/assets';
 import type { PanelInspectorPort } from '@/core/application/ports/panel-inspector-port';
 import type { PanelSessionPort } from '@/core/application/ports/panel-session-port';
 import { createAppError, toAppError, type AppError } from '@/core/contracts/errors';
@@ -55,7 +57,7 @@ export interface PanelSessionClientOptions {
  * - reports unexpected port disconnects and toolbar-action signals
  */
 export class ChromePanelSessionClient
-  implements PanelSessionPort, PanelInspectorPort, PanelDesignPort
+  implements PanelSessionPort, PanelInspectorPort, PanelDesignPort, PanelAssetsPort
 {
   private readonly runtime: typeof chrome.runtime;
   private readonly windows: Pick<typeof chrome.windows, 'getCurrent'>;
@@ -220,6 +222,10 @@ export class ChromePanelSessionClient
 
   getDesignInventory(sessionId: string): Promise<{ inventory: DesignInventoryContract }> {
     return this.sendInspectorRequest('design/get-inventory', { sessionId });
+  }
+
+  getAssetInventory(sessionId: string): Promise<{ inventory: AssetInventoryContract }> {
+    return this.sendInspectorRequest('assets/get-inventory', { sessionId });
   }
 
   private sendInspectorRequest<TType extends PanelRequestType>(

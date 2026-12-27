@@ -140,6 +140,9 @@ function makeManager() {
     getDesignInventory: vi.fn(async () => ({
       inventory: { scannedElements: 0, truncated: false, colors: [], typography: [], spacing: [] },
     })),
+    getAssetInventory: vi.fn(async () => ({
+      inventory: { scannedElements: 0, truncated: false, assets: [] },
+    })),
   };
   const deps: SessionManagerDeps = {
     runtimeId: RUNTIME_ID,

@@ -313,6 +313,10 @@ export class SessionManager {
         return this.runInspectorCommand(connection, request.payload.sessionId, (session) =>
           this.contentClient.getDesignInventory(session.tabId, session.sessionId),
         );
+      case 'assets/get-inventory':
+        return this.runInspectorCommand(connection, request.payload.sessionId, (session) =>
+          this.contentClient.getAssetInventory(session.tabId, session.sessionId),
+        );
     }
   }
 

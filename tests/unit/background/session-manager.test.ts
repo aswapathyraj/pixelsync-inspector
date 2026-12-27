@@ -175,6 +175,7 @@ describe('SessionManager', () => {
     inspectElement: ReturnType<typeof vi.fn<ContentClient['inspectElement']>>;
     clearSelection: ReturnType<typeof vi.fn<ContentClient['clearSelection']>>;
     getDesignInventory: ReturnType<typeof vi.fn<ContentClient['getDesignInventory']>>;
+    getAssetInventory: ReturnType<typeof vi.fn<ContentClient['getAssetInventory']>>;
   };
   let manager: SessionManager;
   let registeredPorts: WeakSet<FakePort>;
@@ -226,6 +227,13 @@ describe('SessionManager', () => {
           colors: [],
           typography: [],
           spacing: [],
+        },
+      })),
+      getAssetInventory: vi.fn<ContentClient['getAssetInventory']>(async () => ({
+        inventory: {
+          scannedElements: 0,
+          truncated: false,
+          assets: [],
         },
       })),
     };

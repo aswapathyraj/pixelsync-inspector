@@ -8,7 +8,10 @@
   </head>
   <body>
     <header class="site-header">
-      <a class="brand" href="/fixture.html" aria-label="Aurora home">Aurora</a>
+      <a class="brand" href="/fixture.html" aria-label="Aurora home">
+        <img class="brand-mark" src="/logo-mark.svg" alt="Aurora logo" width="24" height="24" />
+        Aurora
+      </a>
       <nav aria-label="Fixture navigation">
         <a href="/fixture.html">Overview</a>
         <a href="/second.html">Second page</a>
@@ -17,6 +20,20 @@
 
     <main class="page">
       <section class="hero">
+        <div class="hero-icon" aria-hidden="true">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="40"
+            height="40"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#00E5A0"
+            stroke-width="1.5"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="M8 12h8M12 8v8" />
+          </svg>
+        </div>
         <p class="eyebrow">Local fixture</p>
         <h1>Design systems, in sync.</h1>
         <p class="lead">

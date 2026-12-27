@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { DEFAULT_VIEW, VIEW_TITLES, type ViewId } from '@/app/routing/views';
 import {
+  useAssetInventoryState,
   useDesignInventoryState,
   useInspectorState,
   useSessionState,
@@ -9,6 +10,7 @@ import {
 } from '@/app/store/hooks';
 import { DesignInventoryView } from '@/features/design/DesignInventoryView';
 import { TokensView } from '@/features/tokens/TokensView';
+import { AssetsView } from '@/features/assets/AssetsView';
 import { InspectorView } from '@/features/inspector/InspectorView';
 import { OverviewView } from '@/features/overview/OverviewView';
 import { PlannedFeatureView } from '@/features/planned/PlannedFeatureView';
@@ -23,6 +25,7 @@ export function App() {
   const sessionState = useSessionState();
   const inspectorState = useInspectorState();
   const designInventoryState = useDesignInventoryState();
+  const assetInventoryState = useAssetInventoryState();
   const tokenState = useTokenState();
   const settingsState = useSettingsState();
   const [view, setView] = useState<ViewId>(DEFAULT_VIEW);
@@ -45,7 +48,14 @@ export function App() {
     const sessionId = sessionState.phase === 'connected' ? sessionState.sessionId : null;
     services.inspector.setSession(sessionId);
     services.designInventory.setSession(sessionId);
-  }, [services.designInventory, services.inspector, sessionState.phase, sessionState.sessionId]);
+    services.assetInventory.setSession(sessionId);
+  }, [
+    services.assetInventory,
+    services.designInventory,
+    services.inspector,
+    sessionState.phase,
+    sessionState.sessionId,
+  ]);
 
   useEffect(() => {
     services.tokens.setInventory(designInventoryState.inventory);
@@ -114,6 +124,16 @@ export function App() {
             }}
             onFormatChange={(format) => {
               services.tokens.setFormat(format);
+            }}
+          />
+        );
+      case 'assets':
+        return (
+          <AssetsView
+            sessionState={sessionState}
+            assetState={assetInventoryState}
+            onRefresh={() => {
+              void services.assetInventory.refresh();
             }}
           />
         );

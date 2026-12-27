@@ -7,6 +7,7 @@ import {
   SessionIdSchema,
 } from '@/core/contracts/ids';
 import { DesignInventorySchema, type DesignInventoryContract } from '@/core/contracts/design';
+import { AssetInventorySchema, type AssetInventoryContract } from '@/core/contracts/assets';
 import {
   ClearSelectionResponseDataSchema,
   ConfirmPickerResponseDataSchema,
@@ -97,6 +98,11 @@ export const DesignGetInventoryRequestSchema = requestEnvelope(
   InspectorSessionPayloadSchema,
 );
 
+export const AssetsGetInventoryRequestSchema = requestEnvelope(
+  'assets/get-inventory',
+  InspectorSessionPayloadSchema,
+);
+
 export const PanelRequestSchema = z.discriminatedUnion('type', [
   SessionStartRequestSchema,
   SessionHeartbeatRequestSchema,
@@ -107,6 +113,7 @@ export const PanelRequestSchema = z.discriminatedUnion('type', [
   InspectorInspectElementRequestSchema,
   InspectorClearSelectionRequestSchema,
   DesignGetInventoryRequestSchema,
+  AssetsGetInventoryRequestSchema,
 ]);
 
 export type SessionStartRequest = z.infer<typeof SessionStartRequestSchema>;
@@ -118,6 +125,7 @@ export type InspectorConfirmPickerRequest = z.infer<typeof InspectorConfirmPicke
 export type InspectorInspectElementRequest = z.infer<typeof InspectorInspectElementRequestSchema>;
 export type InspectorClearSelectionRequest = z.infer<typeof InspectorClearSelectionRequestSchema>;
 export type DesignGetInventoryRequest = z.infer<typeof DesignGetInventoryRequestSchema>;
+export type AssetsGetInventoryRequest = z.infer<typeof AssetsGetInventoryRequestSchema>;
 export type PanelRequest = z.infer<typeof PanelRequestSchema>;
 export type PanelRequestType = PanelRequest['type'];
 export type SessionStartRequestPayload = SessionStartRequest['payload'];
@@ -182,6 +190,11 @@ export const ContentGetDesignInventoryRequestSchema = requestEnvelope(
   InspectorSessionPayloadSchema,
 );
 
+export const ContentGetAssetsInventoryRequestSchema = requestEnvelope(
+  'content/get-assets-inventory',
+  InspectorSessionPayloadSchema,
+);
+
 export const ContentCommandRequestSchema = z.discriminatedUnion('type', [
   ContentHandshakeRequestSchema,
   ContentActivateSessionRequestSchema,
@@ -194,6 +207,7 @@ export const ContentCommandRequestSchema = z.discriminatedUnion('type', [
   ContentInspectElementRequestSchema,
   ContentClearSelectionRequestSchema,
   ContentGetDesignInventoryRequestSchema,
+  ContentGetAssetsInventoryRequestSchema,
 ]);
 
 export type ContentCommandRequest = z.infer<typeof ContentCommandRequestSchema>;
@@ -210,6 +224,9 @@ export type ContentInspectElementRequest = z.infer<typeof ContentInspectElementR
 export type ContentClearSelectionRequest = z.infer<typeof ContentClearSelectionRequestSchema>;
 export type ContentGetDesignInventoryRequest = z.infer<
   typeof ContentGetDesignInventoryRequestSchema
+>;
+export type ContentGetAssetsInventoryRequest = z.infer<
+  typeof ContentGetAssetsInventoryRequestSchema
 >;
 
 /* -------------------------------------------------------------------------- */
@@ -316,6 +333,9 @@ export const InspectorClearSelectionResponseDataSchema = ClearSelectionResponseD
 export const DesignInventoryResponseDataSchema = z.strictObject({
   inventory: DesignInventorySchema,
 });
+export const AssetInventoryResponseDataSchema = z.strictObject({
+  inventory: AssetInventorySchema,
+});
 
 export const ContentPickerStateResponseDataSchema = PickerStateResponseDataSchema;
 export const ContentPickerStepResponseDataSchema = PickerStepResponseDataSchema;
@@ -323,6 +343,7 @@ export const ContentConfirmPickerResponseDataSchema = ConfirmPickerResponseDataS
 export const ContentInspectElementResponseDataSchema = InspectElementResponseDataSchema;
 export const ContentClearSelectionResponseDataSchema = ClearSelectionResponseDataSchema;
 export const ContentDesignInventoryResponseDataSchema = DesignInventoryResponseDataSchema;
+export const ContentAssetInventoryResponseDataSchema = AssetInventoryResponseDataSchema;
 
 export const PANEL_RESPONSE_DATA_SCHEMAS = {
   'session/start': SessionStartResponseDataSchema,
@@ -334,6 +355,7 @@ export const PANEL_RESPONSE_DATA_SCHEMAS = {
   'inspector/inspect-element': InspectorInspectElementResponseDataSchema,
   'inspector/clear-selection': InspectorClearSelectionResponseDataSchema,
   'design/get-inventory': DesignInventoryResponseDataSchema,
+  'assets/get-inventory': AssetInventoryResponseDataSchema,
 } as const;
 
 export interface PanelResponseDataMap {
@@ -346,6 +368,7 @@ export interface PanelResponseDataMap {
   'inspector/inspect-element': InspectElementResponseData;
   'inspector/clear-selection': ClearSelectionResponseData;
   'design/get-inventory': { inventory: DesignInventoryContract };
+  'assets/get-inventory': { inventory: AssetInventoryContract };
 }
 export type PanelResponseData<T extends PanelRequestType> = PanelResponseDataMap[T];
 

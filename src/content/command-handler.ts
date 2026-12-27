@@ -1,3 +1,4 @@
+import { scanAssetInventory } from '@/content/asset-scanner';
 import { scanDesignInventory } from '@/content/design-scanner';
 import type { ElementInspector } from '@/content/element-inspector';
 import type { SessionLease } from '@/content/session-lease';
@@ -27,7 +28,8 @@ type SessionScopedRequest = Extract<
       | 'content/confirm-picker'
       | 'content/inspect-element'
       | 'content/clear-selection'
-      | 'content/get-design-inventory';
+      | 'content/get-design-inventory'
+      | 'content/get-assets-inventory';
   }
 >;
 
@@ -120,6 +122,10 @@ export function handleContentCommand(
     case 'content/get-design-inventory':
       return runSessionCommand(request, lease, () => ({
         inventory: scanDesignInventory(document),
+      }));
+    case 'content/get-assets-inventory':
+      return runSessionCommand(request, lease, () => ({
+        inventory: scanAssetInventory(document),
       }));
   }
 }

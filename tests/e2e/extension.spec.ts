@@ -24,7 +24,7 @@ const PRIMARY_DESTINATIONS = [
   { label: 'Colors', phase: null },
   { label: 'Typography', phase: null },
   { label: 'Spacing', phase: null },
-  { label: 'Assets', phase: 5 },
+  { label: 'Assets', phase: null },
   { label: 'Tokens', phase: null },
   { label: 'Collections', phase: 5 },
 ] as const;
@@ -577,4 +577,33 @@ test('generates editable tokens and exports deterministic code', async ({
     expect(metrics.offenders, 'tokens ' + width + ' offenders').toEqual([]);
   }
   expect(await axeViolations(panel), 'tokens view').toEqual([]);
+});
+
+test('scans the connected page for assets', async ({
+  extensionContext,
+  extensionId,
+  fixtureTabId,
+}) => {
+  test.setTimeout(90_000);
+  const panel = await openPanel(extensionContext, extensionId, fixtureTabId);
+  await waitForConnected(panel, FIXTURE_TITLE);
+
+  const nav = panel.getByRole('navigation', { name: 'Primary' });
+  await nav.getByRole('button', { name: 'Assets', exact: true }).click();
+  await expect(panel.getByRole('heading', { level: 1, name: 'Assets' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Scan page', exact: true }).click();
+  await expect(panel.getByText(/elements scanned/)).toBeVisible();
+  await expect(panel.getByText(/logo-mark\.svg/).first()).toBeVisible();
+  await expect(panel.getByText('inline svg', { exact: true }).first()).toBeVisible();
+
+  for (const width of [320, 600] as const) {
+    await panel.setViewportSize({ width, height: 840 });
+    const metrics = await measureOverflow(panel);
+    expect(metrics.documentScrollWidth, 'assets ' + width + ' doc').toBeLessThanOrEqual(width + 1);
+    expect(metrics.mainScrollWidth, 'assets ' + width + ' main').toBeLessThanOrEqual(
+      metrics.mainClientWidth + 1,
+    );
+    expect(metrics.offenders, 'assets ' + width + ' offenders').toEqual([]);
+  }
+  expect(await axeViolations(panel), 'assets view').toEqual([]);
 });

@@ -20,7 +20,7 @@ const SESSION_LINE = /^Session [0-9a-f]{8} is active\./;
 
 const PRIMARY_DESTINATIONS = [
   { label: 'Overview', phase: null },
-  { label: 'Inspector', phase: 2 },
+  { label: 'Inspector', phase: null },
   { label: 'Colors', phase: 3 },
   { label: 'Typography', phase: 3 },
   { label: 'Spacing', phase: 3 },
@@ -254,9 +254,20 @@ test('renders every destination without horizontal overflow at 320px and 600px',
       await expect(button.locator('.nav-tooltip')).toBeHidden();
       await expect(panel.getByRole('heading', { level: 1 })).toHaveText(destination.label);
       await expect(panel).toHaveTitle(`${destination.label} · PixelSync Inspector`);
-      if (destination.phase !== null) {
-        await expect(panel.getByText(`Phase ${destination.phase} · Planned`)).toBeVisible();
-        await expect(panel.getByText(`Lands in Phase ${destination.phase}`)).toBeVisible();
+      if (destination.label === 'Inspector') {
+        await expect(
+          panel.getByRole('button', { name: 'Pick element', exact: true }),
+        ).toBeVisible();
+        await expect(
+          panel.getByRole('button', { name: 'Clear selection', exact: true }),
+        ).toBeDisabled();
+      } else if (destination.phase !== null) {
+        await expect(
+          panel.getByText(`Phase ${destination.phase} \u00B7 Planned`, { exact: true }),
+        ).toBeVisible();
+        await expect(
+          panel.getByText(`Lands in Phase ${destination.phase}`, { exact: true }),
+        ).toBeVisible();
         await expect(panel.getByText('Nothing here is simulated.')).toBeVisible();
       }
 
@@ -271,7 +282,7 @@ test('renders every destination without horizontal overflow at 320px and 600px',
       expect(metrics.offenders, `${destination.label} at ${width}px`).toEqual([]);
 
       if (destination.label === 'Inspector' && width === 320) {
-        await saveScreenshot(panel, 'inspector-planned-320.png');
+        await saveScreenshot(panel, 'inspector-view-320.png');
       }
     }
 
@@ -361,4 +372,112 @@ test('meets axe checks in both themes and supports keyboard and reduced-motion u
       return Number.parseFloat(value);
     });
   expect(transitionSeconds).toBeLessThan(0.001);
+});
+
+test('inspects a selected element, supports keyboard picker flow, and cleans up on panel close', async ({
+  extensionContext,
+  extensionId,
+  fixturePage,
+  fixtureTabId,
+  serviceWorker,
+}) => {
+  test.setTimeout(120_000);
+  await fixturePage.evaluate(() => {
+    (window as unknown as { __pixelsyncClicks?: number }).__pixelsyncClicks = 0;
+    document.getElementById('primary-action')?.addEventListener(
+      'click',
+      () => {
+        (window as unknown as { __pixelsyncClicks: number }).__pixelsyncClicks += 1;
+      },
+      { once: true },
+    );
+  });
+
+  const panel = await openPanel(extensionContext, extensionId, fixtureTabId);
+  await waitForConnected(panel, FIXTURE_TITLE);
+
+  await panel.getByRole('button', { name: 'Inspector', exact: true }).click();
+  await panel.getByRole('button', { name: 'Pick element', exact: true }).click();
+  await expect(panel.getByText('Picking:', { exact: false })).toBeVisible();
+
+  const button = fixturePage.locator('#primary-action');
+  await button.hover();
+  await button.click();
+
+  await expect(panel.getByText('Selected:', { exact: false })).toBeVisible();
+  await expect(
+    panel.getByText('button#primary-action.button-primary', { exact: false }).first(),
+  ).toBeVisible();
+  await expect(panel.getByText('DOM path', { exact: true })).toBeVisible();
+  await expect(panel.getByText('id', { exact: true }).first()).toBeVisible();
+  await expect(panel.getByText('primary-action', { exact: true }).first()).toBeVisible();
+  await expect(panel.getByText('Primary action', { exact: true }).first()).toBeVisible();
+  await expect(panel.getByText('Rendered', { exact: true })).toBeVisible();
+  await expect(panel.getByText('display', { exact: true }).first()).toBeVisible();
+
+  const clicks = await fixturePage.evaluate(
+    () => (window as unknown as { __pixelsyncClicks?: number }).__pixelsyncClicks ?? 0,
+  );
+  expect(clicks).toBe(0);
+
+  // Clear selection removes overlay highlight.
+  await panel.getByRole('button', { name: 'Clear selection', exact: true }).click();
+  await expect(panel.getByText('No element selected', { exact: true })).toBeVisible();
+  const overlayCountAfterClear = await fixturePage.evaluate(
+    () => document.querySelectorAll('[data-pixelsync-overlay]').length,
+  );
+  expect(overlayCountAfterClear).toBe(0);
+
+  // Keyboard picker flow from the panel.
+  await panel.keyboard.press('Enter'); // start picking (focus is on Clear selection? use button)
+  // Explicitly start via button to be deterministic, then keyboard step/confirm.
+  await panel.getByRole('button', { name: 'Pick element', exact: true }).click();
+  await expect(panel.getByText('Picking:', { exact: false })).toBeVisible();
+  await panel.keyboard.press('ArrowDown');
+  await panel.keyboard.press('ArrowDown');
+  await panel.keyboard.press('Enter');
+  await expect(panel.getByText('Selected:', { exact: false })).toBeVisible();
+
+  // Click ancestry to re-inspect a parent.
+  const ancestryButton = panel.locator('button[aria-current="true"]');
+  await expect(ancestryButton).toBeVisible();
+
+  // Escape stops picking.
+  await panel.getByRole('button', { name: 'Pick element', exact: true }).click();
+  await expect(panel.getByText('Picking:', { exact: false })).toBeVisible();
+  await panel.keyboard.press('Escape');
+  await expect(panel.getByRole('button', { name: 'Pick element', exact: true })).toBeVisible();
+
+  // Overflow + axe with a selection.
+  for (const theme of ['dark', 'light'] as const) {
+    if (theme === 'light') {
+      await panel.getByRole('button', { name: 'Open settings', exact: true }).click();
+      await panel.locator('label.ps-theme-option').filter({ hasText: 'Paper' }).click();
+      await panel.getByRole('button', { name: 'Inspector', exact: true }).click();
+    }
+    for (const width of [320, 600] as const) {
+      await panel.setViewportSize({ width, height: 840 });
+      const metrics = await measureOverflow(panel);
+      expect(metrics.documentScrollWidth, `${theme} ${width} doc`).toBeLessThanOrEqual(width + 1);
+      expect(metrics.mainScrollWidth, `${theme} ${width} main`).toBeLessThanOrEqual(
+        metrics.mainClientWidth + 1,
+      );
+      expect(metrics.offenders, `${theme} ${width} offenders`).toEqual([]);
+    }
+    expect(await axeViolations(panel), `${theme} inspector selected`).toEqual([]);
+  }
+  await saveScreenshot(panel, 'inspector-selected-600.png');
+  await panel.setViewportSize({ width: 320, height: 840 });
+  await saveScreenshot(panel, 'inspector-selected-320.png');
+
+  // Closing the panel releases the session and removes overlay from the page.
+  await panel.close();
+  await fixturePage.waitForTimeout(300);
+  const overlayCountAfterClose = await fixturePage.evaluate(
+    () => document.querySelectorAll('[data-pixelsync-overlay]').length,
+  );
+  expect(overlayCountAfterClose).toBe(0);
+
+  // sanity: service worker still alive
+  expect(serviceWorker.url()).toContain('chrome-extension://');
 });

@@ -2,7 +2,7 @@
 
 A local-first Chrome Manifest V3 side-panel extension for inspecting DOM and CSS, extracting colors/typography/spacing, discovering page assets, generating design tokens, saving local collections, and exporting CSS/JSON/Tailwind.
 
-**Current milestone: Phase 6 (Hardening & release).** Phases 1–5 feature slices are implemented and verified by automated gates. Manual desktop Chrome 159 smoke remains pending (see gate reports).
+**Current milestone: Phase 6 (Hardening & release).** Phases 1–5 feature slices are implemented and verified by automated gates. Manual desktop Chrome 159 smoke was reported as passing by the user (see gate reports).
 
 ![Overview in the default Abyss (dark) theme at 600px](docs/screenshots/overview-dark-600.png)
 
@@ -21,7 +21,7 @@ A local-first Chrome Manifest V3 side-panel extension for inspecting DOM and CSS
 - Exports/tokens are derived from computed-style scans (not authored source tokens/CSS variables).
 - Asset scan is metadata-only (no binary download/capture/proxy) and bounded for performance.
 - Collections currently store token-export snapshots (v1), local to the browser profile.
-- Manual native Chrome 159 load-unpacked smoke is still pending (automated E2E runs in Playwright’s bundled Chromium).
+- Automated E2E runs in Playwright’s bundled Chromium; manual desktop Chrome 159 load-unpacked smoke was also reported as passing by the user.
 
 See gate reports: [Phase 1](docs/phase-1-gate-report.md), [Phase 2](docs/phase-2-gate-report.md), [Phase 3](docs/phase-3-gate-report.md), [Phase 4](docs/phase-4-gate-report.md), [Phase 5](docs/phase-5-gate-report.md).
 
@@ -74,7 +74,7 @@ corepack pnpm exec playwright install chromium
 - Vitest: 349 tests / 28 files (current local run).
 - Playwright E2E: 12 tests (current local run).
 
-Manual Chrome 159 smoke is still pending (native side panel / toolbar action / restricted pages in desktop Chrome).
+Manual Chrome 159 load-unpacked smoke: reported passing by user (native side panel / toolbar action / restricted pages / core flows).
 
 ## Screenshots
 

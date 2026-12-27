@@ -22,7 +22,7 @@ Phase 6 focused on release hardening: close obvious automated coverage gaps, ref
 - `corepack pnpm verify` — pass (tsc, eslint, prettier --check, boundary check, vitest, Vite build, content build, verify-dist; `dist/ · 18 files · 881.7 KiB · 49 checks passed`)
 - `corepack pnpm test:e2e` — last passing run in this phase cycle: 12 tests (no e2e-affecting code changed by the final hardening commit; prior Phase 5 e2e run passed after assets/collections).
 
-## Manual smoke checklist (still pending)
+## Manual smoke checklist (user-reported pass)
 
 Run in desktop Chrome 159 (load unpacked `dist/`):
 
@@ -44,4 +44,4 @@ Run in desktop Chrome 159 (load unpacked `dist/`):
 
 ## Status
 
-Phase 6 hardening pass is **complete for automated checks/docs**. Release remains **pending manual Chrome 159 smoke**.
+Phase 6 hardening pass is **complete for automated checks/docs**. Manual desktop Chrome 159 smoke was **reported passing by the user** for the checklist above.

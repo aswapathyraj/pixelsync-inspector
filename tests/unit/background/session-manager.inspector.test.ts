@@ -238,9 +238,12 @@ describe('SessionManager inspector routing', () => {
     };
     port.emit(start);
     await settle();
-    const sessionId = (
-      port.responses().find((r) => r.requestId === start.requestId)?.['data'] as { sessionId?: string }
-    )?.sessionId ?? '';
+    const sessionId =
+      (
+        port.responses().find((r) => r.requestId === start.requestId)?.['data'] as {
+          sessionId?: string;
+        }
+      )?.sessionId ?? '';
 
     const req = {
       protocolVersion: 1,
@@ -255,7 +258,15 @@ describe('SessionManager inspector routing', () => {
     expect(contentClient.getDesignInventory).toHaveBeenCalledWith(101, sessionId);
     expect(port.responses().find((r) => r.requestId === req.requestId)).toMatchObject({
       ok: true,
-      data: { inventory: { scannedElements: 0, truncated: false, colors: [], typography: [], spacing: [] } },
+      data: {
+        inventory: {
+          scannedElements: 0,
+          truncated: false,
+          colors: [],
+          typography: [],
+          spacing: [],
+        },
+      },
     });
   });
 

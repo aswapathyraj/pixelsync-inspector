@@ -344,7 +344,10 @@ describe('PixelSync Inspector app shell', () => {
       await user.click(within(nav).getByRole('button', { name: label }));
       expect(screen.getByRole('heading', { level: 1, name: label })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Scan page' })).toBeInTheDocument();
-      expect(within(nav).getByRole('button', { name: label })).toHaveAttribute('aria-current', 'page');
+      expect(within(nav).getByRole('button', { name: label })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
     }
 
     for (const id of planned) {

@@ -15,8 +15,12 @@ describe('scanDesignInventory', () => {
 
     expect(inventory.scannedElements).toBeGreaterThan(0);
     expect(inventory.truncated).toBe(false);
-    expect(inventory.colors.some((c) => c.value === '#0a141eff' && c.usages.includes('text'))).toBe(true);
-    expect(inventory.typography.some((t) => t.fontSize === '24px' && t.fontWeight === '700')).toBe(true);
+    expect(inventory.colors.some((c) => c.value === '#0a141eff' && c.usages.includes('text'))).toBe(
+      true,
+    );
+    expect(inventory.typography.some((t) => t.fontSize === '24px' && t.fontWeight === '700')).toBe(
+      true,
+    );
     expect(inventory.spacing.some((s) => s.value === '16px')).toBe(true);
   });
 
@@ -24,6 +28,12 @@ describe('scanDesignInventory', () => {
     const emptyDoc = document.implementation.createHTMLDocument('empty');
     emptyDoc.documentElement.remove();
     const inventory = scanDesignInventory(emptyDoc);
-    expect(inventory).toEqual({ scannedElements: 0, truncated: false, colors: [], typography: [], spacing: [] });
+    expect(inventory).toEqual({
+      scannedElements: 0,
+      truncated: false,
+      colors: [],
+      typography: [],
+      spacing: [],
+    });
   });
 });

@@ -166,7 +166,8 @@ describe('handleContentCommand', () => {
   });
 
   it('returns a design inventory for the active session', () => {
-    document.body.innerHTML = '<main style="color: rgb(10, 20, 30); margin-top: 8px;"><p style="font-size: 16px;">Hello</p></main>';
+    document.body.innerHTML =
+      '<main style="color: rgb(10, 20, 30); margin-top: 8px;"><p style="font-size: 16px;">Hello</p></main>';
     const ctx = makeContext();
     handleContentCommand(
       req('content/activate-session', { sessionId: SESSION_ID, leaseTtlMs: 6000 }),
@@ -176,7 +177,17 @@ describe('handleContentCommand', () => {
     const response = handleContentCommand(
       req('content/get-design-inventory', { sessionId: SESSION_ID }),
       ctx,
-    ) as { ok: boolean; data: { inventory: { scannedElements: number; colors: unknown[]; typography: unknown[]; spacing: unknown[] } } };
+    ) as {
+      ok: boolean;
+      data: {
+        inventory: {
+          scannedElements: number;
+          colors: unknown[];
+          typography: unknown[];
+          spacing: unknown[];
+        };
+      };
+    };
 
     expect(response.ok).toBe(true);
     expect(response.data.inventory.scannedElements).toBeGreaterThan(0);

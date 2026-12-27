@@ -4,19 +4,28 @@ import { Button } from '@/shared/ui/Button';
 
 export interface AppFooterProps {
   readonly isSettingsActive: boolean;
+  readonly isExportActive: boolean;
   readonly onOpenSettings: () => void;
+  readonly onOpenExport: () => void;
 }
 
-export function AppFooter({ isSettingsActive, onOpenSettings }: AppFooterProps) {
+export function AppFooter({
+  isSettingsActive,
+  isExportActive,
+  onOpenSettings,
+  onOpenExport,
+}: AppFooterProps) {
   return (
     <footer className="flex flex-none items-center gap-1 border-t border-line bg-bg px-2 py-1.5">
       <Button
         variant="ghost"
         size="sm"
-        disabled
-        title="Export arrives in Phase 4"
-        aria-label="Export (available in Phase 4)"
-        className="h-7 gap-1.5 px-2 text-[11.5px]"
+        aria-current={isExportActive ? 'page' : undefined}
+        onClick={onOpenExport}
+        className={cn(
+          'h-7 gap-1.5 px-2 text-[11.5px]',
+          isExportActive && 'bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent',
+        )}
       >
         <Download aria-hidden="true" className="h-3.5 w-3.5" />
         Export

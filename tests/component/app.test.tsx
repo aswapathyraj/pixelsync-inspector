@@ -12,6 +12,7 @@ import type {
   SettingsRepository,
 } from '@/core/application/ports/settings-repository';
 import { DesignInventoryService } from '@/core/application/design/design-inventory-service';
+import { TokenService } from '@/core/application/tokens/token-service';
 import { ElementInspectorService } from '@/core/application/inspector/element-inspector-service';
 import { InspectionSessionService } from '@/core/application/session/inspection-session-service';
 import { SettingsStore } from '@/core/application/settings/settings-store';
@@ -183,6 +184,7 @@ function createServices(repository: SettingsRepository = createSettingsRepositor
     session: new InspectionSessionService(port),
     inspector: new ElementInspectorService(port),
     designInventory: new DesignInventoryService(port),
+    tokens: new TokenService(),
     settings: new SettingsStore(repository),
   };
   return { port, services };
@@ -238,9 +240,7 @@ describe('PixelSync Inspector app shell', () => {
 
     // Footer.
     const footer = screen.getByRole('contentinfo');
-    expect(
-      within(footer).getByRole('button', { name: 'Export (available in Phase 4)' }),
-    ).toBeDisabled();
+    expect(within(footer).getByRole('button', { name: 'Export' })).toBeEnabled();
     expect(within(footer).getByText('Free')).toBeInTheDocument();
     expect(within(footer).getByRole('button', { name: 'Settings' })).toBeEnabled();
 
@@ -324,7 +324,7 @@ describe('PixelSync Inspector app shell', () => {
     await connectAndRender(services);
 
     const nav = screen.getByRole('navigation', { name: 'Primary' });
-    const planned: PlannedFeatureId[] = ['assets', 'tokens', 'collections'];
+    const planned: PlannedFeatureId[] = ['assets', 'collections'];
 
     expect(within(nav).getAllByRole('button')).toHaveLength(8);
     expect(within(nav).getByRole('button', { name: 'Overview' })).toHaveAttribute(
@@ -349,6 +349,10 @@ describe('PixelSync Inspector app shell', () => {
         'page',
       );
     }
+
+    await user.click(within(nav).getByRole('button', { name: 'Tokens' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Tokens' })).toBeInTheDocument();
+    expect(screen.getByText('Scan the page first')).toBeInTheDocument();
 
     for (const id of planned) {
       const feature = PLANNED_FEATURES[id];

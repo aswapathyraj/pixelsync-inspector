@@ -10,6 +10,7 @@ export interface SidePanelShellProps {
   readonly sessionState: SessionState;
   readonly onNavigate: (view: NavViewId) => void;
   readonly onOpenSettings: () => void;
+  readonly onOpenExport: () => void;
   readonly children: ReactNode;
 }
 
@@ -18,6 +19,7 @@ export function SidePanelShell({
   sessionState,
   onNavigate,
   onOpenSettings,
+  onOpenExport,
   children,
 }: SidePanelShellProps) {
   const mainRef = useRef<HTMLElement | null>(null);
@@ -63,7 +65,12 @@ export function SidePanelShell({
         </main>
       </div>
 
-      <AppFooter isSettingsActive={isSettingsActive} onOpenSettings={onOpenSettings} />
+      <AppFooter
+        isSettingsActive={isSettingsActive}
+        isExportActive={activeView === 'tokens'}
+        onOpenSettings={onOpenSettings}
+        onOpenExport={onOpenExport}
+      />
     </div>
   );
 }

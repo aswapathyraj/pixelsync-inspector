@@ -1,4 +1,4 @@
-export const PLANNED_FEATURE_IDS = ['assets', 'tokens', 'collections'] as const;
+export const PLANNED_FEATURE_IDS = ['assets', 'collections'] as const;
 
 export type PlannedFeatureId = (typeof PLANNED_FEATURE_IDS)[number];
 
@@ -23,19 +23,6 @@ export const PLANNED_FEATURES: Record<PlannedFeatureId, PlannedFeature> = {
       'Images, SVGs, and background assets',
       'Natural dimensions and usage context',
       'Local-only asset metadata',
-    ],
-  },
-  tokens: {
-    id: 'tokens',
-    title: 'Tokens',
-    phase: 4,
-    summary: 'Editable design tokens with CSS, JSON, and Tailwind export.',
-    detail:
-      'Turn extracted colors, typography, and spacing into versioned design tokens, then export clean CSS variables, JSON, or Tailwind theme code.',
-    highlights: [
-      'Editable token names, groups, and values',
-      'CSS variables, JSON, and Tailwind exporters',
-      'Deterministic, versioned output',
     ],
   },
   collections: {
@@ -77,13 +64,13 @@ export const ROADMAP_PHASES: readonly RoadmapPhase[] = [
     phase: 3,
     title: 'Design extraction',
     detail: 'Colors, typography, and spacing inventories from real page styles.',
-    status: 'current',
+    status: 'done',
   },
   {
     phase: 4,
     title: 'Tokens & export',
     detail: 'Token engine with CSS variables, JSON, and Tailwind exporters.',
-    status: 'planned',
+    status: 'current',
   },
   {
     phase: 5,

@@ -25,7 +25,7 @@ const PRIMARY_DESTINATIONS = [
   { label: 'Typography', phase: null },
   { label: 'Spacing', phase: null },
   { label: 'Assets', phase: 5 },
-  { label: 'Tokens', phase: 4 },
+  { label: 'Tokens', phase: null },
   { label: 'Collections', phase: 5 },
 ] as const;
 
@@ -56,9 +56,7 @@ test('connects the panel to the fixture page and keeps the lease alive with hear
   await expect(sessionCard.getByRole('button', { name: 'Reconnect' })).toBeEnabled();
 
   const footer = panel.getByRole('contentinfo');
-  await expect(
-    footer.getByRole('button', { name: 'Export (available in Phase 4)' }),
-  ).toBeDisabled();
+  await expect(footer.getByRole('button', { name: 'Export' })).toBeEnabled();
   await expect(footer.getByRole('button', { name: 'Settings', exact: true })).toBeEnabled();
   await expect(footer.getByText('Free', { exact: true })).toBeVisible();
 
@@ -531,4 +529,52 @@ test('scans the connected page for colors, typography, and spacing', async ({
   }
 
   expect(await axeViolations(panel), 'spacing after scan').toEqual([]);
+});
+
+test('generates editable tokens and exports deterministic code', async ({
+  extensionContext,
+  extensionId,
+  fixtureTabId,
+}) => {
+  test.setTimeout(90_000);
+  const panel = await openPanel(extensionContext, extensionId, fixtureTabId);
+  await waitForConnected(panel, FIXTURE_TITLE);
+
+  const nav = panel.getByRole('navigation', { name: 'Primary' });
+
+  // Scan first (tokens derive from inventory).
+  await nav.getByRole('button', { name: 'Colors', exact: true }).click();
+  await panel.getByRole('button', { name: 'Scan page', exact: true }).click();
+  await expect(panel.getByText(/elements scanned/)).toBeVisible();
+
+  await nav.getByRole('button', { name: 'Tokens', exact: true }).click();
+  await expect(panel.getByRole('heading', { level: 1, name: 'Tokens' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Generate tokens', exact: true }).click();
+  await expect(panel.getByRole('button', { name: 'Regenerate tokens', exact: true })).toBeVisible();
+
+  const nameInput = panel.getByLabel('color token name color-1');
+  await expect(nameInput).toBeVisible();
+  await nameInput.fill('brand-primary');
+  await expect(panel.getByLabel('color token name brand-primary')).toBeVisible();
+
+  const exportCode = panel.locator('pre code');
+  await expect(exportCode).toContainText('--brand-primary:');
+
+  await panel.getByRole('button', { name: 'JSON', exact: true }).click();
+  await expect(exportCode).toContainText('"name": "brand-primary"');
+  await expect(exportCode).toContainText('"schemaVersion": 1');
+
+  await panel.getByRole('button', { name: 'Tailwind', exact: true }).click();
+  await expect(exportCode).toContainText('"brand-primary"');
+
+  for (const width of [320, 600] as const) {
+    await panel.setViewportSize({ width, height: 840 });
+    const metrics = await measureOverflow(panel);
+    expect(metrics.documentScrollWidth, 'tokens ' + width + ' doc').toBeLessThanOrEqual(width + 1);
+    expect(metrics.mainScrollWidth, 'tokens ' + width + ' main').toBeLessThanOrEqual(
+      metrics.mainClientWidth + 1,
+    );
+    expect(metrics.offenders, 'tokens ' + width + ' offenders').toEqual([]);
+  }
+  expect(await axeViolations(panel), 'tokens view').toEqual([]);
 });

@@ -5,8 +5,10 @@ import {
   useInspectorState,
   useSessionState,
   useSettingsState,
+  useTokenState,
 } from '@/app/store/hooks';
 import { DesignInventoryView } from '@/features/design/DesignInventoryView';
+import { TokensView } from '@/features/tokens/TokensView';
 import { InspectorView } from '@/features/inspector/InspectorView';
 import { OverviewView } from '@/features/overview/OverviewView';
 import { PlannedFeatureView } from '@/features/planned/PlannedFeatureView';
@@ -21,6 +23,7 @@ export function App() {
   const sessionState = useSessionState();
   const inspectorState = useInspectorState();
   const designInventoryState = useDesignInventoryState();
+  const tokenState = useTokenState();
   const settingsState = useSettingsState();
   const [view, setView] = useState<ViewId>(DEFAULT_VIEW);
 
@@ -43,6 +46,10 @@ export function App() {
     services.inspector.setSession(sessionId);
     services.designInventory.setSession(sessionId);
   }, [services.designInventory, services.inspector, sessionState.phase, sessionState.sessionId]);
+
+  useEffect(() => {
+    services.tokens.setInventory(designInventoryState.inventory);
+  }, [designInventoryState.inventory, services.tokens]);
 
   const handleConnect = (): void => {
     void services.session.connect(true);
@@ -93,6 +100,23 @@ export function App() {
             }}
           />
         );
+      case 'tokens':
+        return (
+          <TokensView
+            sessionState={sessionState}
+            inventoryState={designInventoryState}
+            tokenState={tokenState}
+            onGenerate={() => {
+              services.tokens.generate();
+            }}
+            onRename={(tokenId, name) => {
+              services.tokens.rename(tokenId, name);
+            }}
+            onFormatChange={(format) => {
+              services.tokens.setFormat(format);
+            }}
+          />
+        );
       case 'settings':
         return (
           <SettingsView
@@ -122,6 +146,9 @@ export function App() {
       onNavigate={setView}
       onOpenSettings={() => {
         setView('settings');
+      }}
+      onOpenExport={() => {
+        setView('tokens');
       }}
     >
       {renderView()}

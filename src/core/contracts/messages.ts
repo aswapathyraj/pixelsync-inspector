@@ -6,6 +6,7 @@ import {
   RequestIdSchema,
   SessionIdSchema,
 } from '@/core/contracts/ids';
+import { DesignInventorySchema, type DesignInventoryContract } from '@/core/contracts/design';
 import {
   ClearSelectionResponseDataSchema,
   ConfirmPickerResponseDataSchema,
@@ -91,6 +92,11 @@ export const InspectorClearSelectionRequestSchema = requestEnvelope(
   InspectorSessionPayloadSchema,
 );
 
+export const DesignGetInventoryRequestSchema = requestEnvelope(
+  'design/get-inventory',
+  InspectorSessionPayloadSchema,
+);
+
 export const PanelRequestSchema = z.discriminatedUnion('type', [
   SessionStartRequestSchema,
   SessionHeartbeatRequestSchema,
@@ -100,6 +106,7 @@ export const PanelRequestSchema = z.discriminatedUnion('type', [
   InspectorConfirmPickerRequestSchema,
   InspectorInspectElementRequestSchema,
   InspectorClearSelectionRequestSchema,
+  DesignGetInventoryRequestSchema,
 ]);
 
 export type SessionStartRequest = z.infer<typeof SessionStartRequestSchema>;
@@ -110,6 +117,7 @@ export type InspectorStepPickerRequest = z.infer<typeof InspectorStepPickerReque
 export type InspectorConfirmPickerRequest = z.infer<typeof InspectorConfirmPickerRequestSchema>;
 export type InspectorInspectElementRequest = z.infer<typeof InspectorInspectElementRequestSchema>;
 export type InspectorClearSelectionRequest = z.infer<typeof InspectorClearSelectionRequestSchema>;
+export type DesignGetInventoryRequest = z.infer<typeof DesignGetInventoryRequestSchema>;
 export type PanelRequest = z.infer<typeof PanelRequestSchema>;
 export type PanelRequestType = PanelRequest['type'];
 export type SessionStartRequestPayload = SessionStartRequest['payload'];
@@ -169,6 +177,11 @@ export const ContentClearSelectionRequestSchema = requestEnvelope(
   InspectorSessionPayloadSchema,
 );
 
+export const ContentGetDesignInventoryRequestSchema = requestEnvelope(
+  'content/get-design-inventory',
+  InspectorSessionPayloadSchema,
+);
+
 export const ContentCommandRequestSchema = z.discriminatedUnion('type', [
   ContentHandshakeRequestSchema,
   ContentActivateSessionRequestSchema,
@@ -180,6 +193,7 @@ export const ContentCommandRequestSchema = z.discriminatedUnion('type', [
   ContentConfirmPickerRequestSchema,
   ContentInspectElementRequestSchema,
   ContentClearSelectionRequestSchema,
+  ContentGetDesignInventoryRequestSchema,
 ]);
 
 export type ContentCommandRequest = z.infer<typeof ContentCommandRequestSchema>;
@@ -194,6 +208,7 @@ export type ContentStepPickerRequest = z.infer<typeof ContentStepPickerRequestSc
 export type ContentConfirmPickerRequest = z.infer<typeof ContentConfirmPickerRequestSchema>;
 export type ContentInspectElementRequest = z.infer<typeof ContentInspectElementRequestSchema>;
 export type ContentClearSelectionRequest = z.infer<typeof ContentClearSelectionRequestSchema>;
+export type ContentGetDesignInventoryRequest = z.infer<typeof ContentGetDesignInventoryRequestSchema>;
 
 /* -------------------------------------------------------------------------- */
 /* Content-originated request (content → background)                          */
@@ -296,12 +311,16 @@ export const InspectorStepPickerResponseDataSchema = PickerStepResponseDataSchem
 export const InspectorConfirmPickerResponseDataSchema = ConfirmPickerResponseDataSchema;
 export const InspectorInspectElementResponseDataSchema = InspectElementResponseDataSchema;
 export const InspectorClearSelectionResponseDataSchema = ClearSelectionResponseDataSchema;
+export const DesignInventoryResponseDataSchema = z.strictObject({
+  inventory: DesignInventorySchema,
+});
 
 export const ContentPickerStateResponseDataSchema = PickerStateResponseDataSchema;
 export const ContentPickerStepResponseDataSchema = PickerStepResponseDataSchema;
 export const ContentConfirmPickerResponseDataSchema = ConfirmPickerResponseDataSchema;
 export const ContentInspectElementResponseDataSchema = InspectElementResponseDataSchema;
 export const ContentClearSelectionResponseDataSchema = ClearSelectionResponseDataSchema;
+export const ContentDesignInventoryResponseDataSchema = DesignInventoryResponseDataSchema;
 
 export const PANEL_RESPONSE_DATA_SCHEMAS = {
   'session/start': SessionStartResponseDataSchema,
@@ -312,6 +331,7 @@ export const PANEL_RESPONSE_DATA_SCHEMAS = {
   'inspector/confirm-picker': InspectorConfirmPickerResponseDataSchema,
   'inspector/inspect-element': InspectorInspectElementResponseDataSchema,
   'inspector/clear-selection': InspectorClearSelectionResponseDataSchema,
+  'design/get-inventory': DesignInventoryResponseDataSchema,
 } as const;
 
 export interface PanelResponseDataMap {
@@ -323,6 +343,7 @@ export interface PanelResponseDataMap {
   'inspector/confirm-picker': ConfirmPickerResponseData;
   'inspector/inspect-element': InspectElementResponseData;
   'inspector/clear-selection': ClearSelectionResponseData;
+  'design/get-inventory': { inventory: DesignInventoryContract };
 }
 export type PanelResponseData<T extends PanelRequestType> = PanelResponseDataMap[T];
 

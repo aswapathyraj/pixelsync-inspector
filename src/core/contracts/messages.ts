@@ -1,0 +1,286 @@
+import { z } from 'zod';
+import { AppErrorSchema, type AppError } from '@/core/contracts/errors';
+import {
+  DocumentIdSchema,
+  InstanceIdSchema,
+  RequestIdSchema,
+  SessionIdSchema,
+} from '@/core/contracts/ids';
+import { PageIdentitySchema } from '@/core/contracts/page';
+import {
+  MAX_LEASE_TTL_MS,
+  MIN_LEASE_TTL_MS,
+  PROTOCOL_VERSION,
+  ProtocolVersionSchema,
+  ResetReasonSchema,
+} from '@/core/contracts/protocol';
+
+function requestEnvelope<TType extends string, TPayload extends z.ZodType>(
+  type: TType,
+  payload: TPayload,
+) {
+  return z.strictObject({
+    protocolVersion: ProtocolVersionSchema,
+    kind: z.literal('request'),
+    requestId: RequestIdSchema,
+    type: z.literal(type),
+    payload,
+  });
+}
+
+export const LeaseTtlMsSchema = z.number().int().min(MIN_LEASE_TTL_MS).max(MAX_LEASE_TTL_MS);
+
+/* -------------------------------------------------------------------------- */
+/* Panel → background requests                                                */
+/* -------------------------------------------------------------------------- */
+
+export const SessionStartRequestSchema = requestEnvelope(
+  'session/start',
+  z.strictObject({ windowId: z.number().int().positive() }),
+);
+
+export const SessionHeartbeatRequestSchema = requestEnvelope(
+  'session/heartbeat',
+  z.strictObject({ sessionId: SessionIdSchema }),
+);
+
+export const PanelRequestSchema = z.discriminatedUnion('type', [
+  SessionStartRequestSchema,
+  SessionHeartbeatRequestSchema,
+]);
+
+export type SessionStartRequest = z.infer<typeof SessionStartRequestSchema>;
+export type SessionHeartbeatRequest = z.infer<typeof SessionHeartbeatRequestSchema>;
+export type PanelRequest = z.infer<typeof PanelRequestSchema>;
+export type PanelRequestType = PanelRequest['type'];
+export type SessionStartRequestPayload = SessionStartRequest['payload'];
+export type SessionHeartbeatRequestPayload = SessionHeartbeatRequest['payload'];
+
+/* -------------------------------------------------------------------------- */
+/* Content commands (background → content)                                    */
+/* -------------------------------------------------------------------------- */
+
+export const ContentHandshakeRequestSchema = requestEnvelope(
+  'content/handshake',
+  z.strictObject({}),
+);
+
+export const ContentActivateSessionRequestSchema = requestEnvelope(
+  'content/activate-session',
+  z.strictObject({ sessionId: SessionIdSchema, leaseTtlMs: LeaseTtlMsSchema }),
+);
+
+export const ContentRenewLeaseRequestSchema = requestEnvelope(
+  'content/renew-lease',
+  z.strictObject({ sessionId: SessionIdSchema, leaseTtlMs: LeaseTtlMsSchema }),
+);
+
+export const ContentReleaseRequestSchema = requestEnvelope(
+  'content/release',
+  z.strictObject({ sessionId: SessionIdSchema }),
+);
+
+export const ContentCommandRequestSchema = z.discriminatedUnion('type', [
+  ContentHandshakeRequestSchema,
+  ContentActivateSessionRequestSchema,
+  ContentRenewLeaseRequestSchema,
+  ContentReleaseRequestSchema,
+]);
+
+export type ContentCommandRequest = z.infer<typeof ContentCommandRequestSchema>;
+export type ContentCommandType = ContentCommandRequest['type'];
+export type ContentHandshakeRequest = z.infer<typeof ContentHandshakeRequestSchema>;
+export type ContentActivateSessionRequest = z.infer<typeof ContentActivateSessionRequestSchema>;
+export type ContentRenewLeaseRequest = z.infer<typeof ContentRenewLeaseRequestSchema>;
+export type ContentReleaseRequest = z.infer<typeof ContentReleaseRequestSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* Content-originated request (content → background)                          */
+/* -------------------------------------------------------------------------- */
+
+export const ContentLeaseExpiredRequestSchema = requestEnvelope(
+  'content/report-lease-expired',
+  z.strictObject({
+    sessionId: SessionIdSchema,
+    instanceId: InstanceIdSchema,
+    documentId: DocumentIdSchema,
+  }),
+);
+
+export type ContentLeaseExpiredRequest = z.infer<typeof ContentLeaseExpiredRequestSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* Response envelopes and data schemas                                        */
+/* -------------------------------------------------------------------------- */
+
+export const RawSuccessResponseSchema = z.strictObject({
+  protocolVersion: ProtocolVersionSchema,
+  kind: z.literal('response'),
+  requestId: RequestIdSchema,
+  ok: z.literal(true),
+  data: z.unknown(),
+});
+
+export const ErrorResponseEnvelopeSchema = z.strictObject({
+  protocolVersion: ProtocolVersionSchema,
+  kind: z.literal('response'),
+  requestId: RequestIdSchema,
+  ok: z.literal(false),
+  error: AppErrorSchema,
+});
+
+export const RawResponseEnvelopeSchema = z.discriminatedUnion('ok', [
+  RawSuccessResponseSchema,
+  ErrorResponseEnvelopeSchema,
+]);
+
+export type ErrorResponseEnvelope = z.infer<typeof ErrorResponseEnvelopeSchema>;
+export interface SuccessResponseEnvelope<T> {
+  readonly protocolVersion: typeof PROTOCOL_VERSION;
+  readonly kind: 'response';
+  readonly requestId: string;
+  readonly ok: true;
+  readonly data: T;
+}
+export type ResponseEnvelope<T> = SuccessResponseEnvelope<T> | ErrorResponseEnvelope;
+
+export const SessionStartResponseDataSchema = z.strictObject({
+  sessionId: SessionIdSchema,
+  page: PageIdentitySchema,
+});
+
+export const SessionHeartbeatResponseDataSchema = z.strictObject({
+  renewed: z.literal(true),
+});
+
+export const HandshakeResponseDataSchema = z.strictObject({
+  instanceId: InstanceIdSchema,
+  documentId: DocumentIdSchema,
+  page: PageIdentitySchema,
+});
+
+export const ActivateSessionResponseDataSchema = z.strictObject({
+  active: z.literal(true),
+});
+
+export const RenewLeaseResponseDataSchema = z.strictObject({
+  renewed: z.literal(true),
+});
+
+export const ReleaseSessionResponseDataSchema = z.strictObject({
+  released: z.literal(true),
+});
+
+export const LeaseExpiredAckResponseDataSchema = z.strictObject({
+  acknowledged: z.literal(true),
+});
+
+export type SessionStartResponseData = z.infer<typeof SessionStartResponseDataSchema>;
+export type SessionHeartbeatResponseData = z.infer<typeof SessionHeartbeatResponseDataSchema>;
+export type HandshakeResponseData = z.infer<typeof HandshakeResponseDataSchema>;
+export type ActivateSessionResponseData = z.infer<typeof ActivateSessionResponseDataSchema>;
+export type RenewLeaseResponseData = z.infer<typeof RenewLeaseResponseDataSchema>;
+export type ReleaseSessionResponseData = z.infer<typeof ReleaseSessionResponseDataSchema>;
+export type LeaseExpiredAckResponseData = z.infer<typeof LeaseExpiredAckResponseDataSchema>;
+
+export const PANEL_RESPONSE_DATA_SCHEMAS = {
+  'session/start': SessionStartResponseDataSchema,
+  'session/heartbeat': SessionHeartbeatResponseDataSchema,
+} as const;
+
+export interface PanelResponseDataMap {
+  'session/start': SessionStartResponseData;
+  'session/heartbeat': SessionHeartbeatResponseData;
+}
+export type PanelResponseData<T extends PanelRequestType> = PanelResponseDataMap[T];
+
+export function createSuccessResponse<T>(requestId: string, data: T): SuccessResponseEnvelope<T> {
+  return {
+    protocolVersion: PROTOCOL_VERSION,
+    kind: 'response',
+    requestId,
+    ok: true,
+    data,
+  };
+}
+
+export function createErrorResponse(requestId: string, error: AppError): ErrorResponseEnvelope {
+  return {
+    protocolVersion: PROTOCOL_VERSION,
+    kind: 'response',
+    requestId,
+    ok: false,
+    error,
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Background → panel events                                                  */
+/* -------------------------------------------------------------------------- */
+
+export const SessionResetEventPayloadSchema = z.strictObject({
+  reason: ResetReasonSchema,
+});
+
+export const SessionResetEventSchema = z.strictObject({
+  protocolVersion: ProtocolVersionSchema,
+  kind: z.literal('event'),
+  sessionId: SessionIdSchema,
+  seq: z.number().int().positive(),
+  type: z.literal('session/reset'),
+  payload: SessionResetEventPayloadSchema,
+});
+
+export const ServerEventSchema = z.discriminatedUnion('type', [SessionResetEventSchema]);
+
+export type SessionResetEventPayload = z.infer<typeof SessionResetEventPayloadSchema>;
+export type SessionResetEvent = z.infer<typeof SessionResetEventSchema>;
+export type ServerEvent = z.infer<typeof ServerEventSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* One-shot background → panel signals                                        */
+/* -------------------------------------------------------------------------- */
+
+export const ActionInvokedSignalSchema = z.strictObject({
+  protocolVersion: ProtocolVersionSchema,
+  kind: z.literal('signal'),
+  type: z.literal('panel/action-invoked'),
+});
+
+export type ActionInvokedSignal = z.infer<typeof ActionInvokedSignalSchema>;
+
+export function createActionInvokedSignal(): ActionInvokedSignal {
+  return {
+    protocolVersion: PROTOCOL_VERSION,
+    kind: 'signal',
+    type: 'panel/action-invoked',
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Parsing helpers                                                            */
+/* -------------------------------------------------------------------------- */
+
+export function parsePanelRequest(raw: unknown): PanelRequest | null {
+  const result = PanelRequestSchema.safeParse(raw);
+  return result.success ? result.data : null;
+}
+
+export function parseContentCommandRequest(raw: unknown): ContentCommandRequest | null {
+  const result = ContentCommandRequestSchema.safeParse(raw);
+  return result.success ? result.data : null;
+}
+
+export function parseContentLeaseExpiredRequest(raw: unknown): ContentLeaseExpiredRequest | null {
+  const result = ContentLeaseExpiredRequestSchema.safeParse(raw);
+  return result.success ? result.data : null;
+}
+
+/** Extracts a syntactically valid request ID so malformed messages can still be answered. */
+export function extractRequestId(raw: unknown): string | null {
+  if (typeof raw !== 'object' || raw === null || !('requestId' in raw)) {
+    return null;
+  }
+  const result = RequestIdSchema.safeParse(raw.requestId);
+  return result.success ? result.data : null;
+}

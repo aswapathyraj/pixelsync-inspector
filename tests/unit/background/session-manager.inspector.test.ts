@@ -229,6 +229,42 @@ describe('SessionManager inspector routing', () => {
     });
   });
 
+  it('routes asset inventory requests to content', async () => {
+    const { manager, port, contentClient } = makeManager();
+    manager.handlePanelPort(port);
+    const start = {
+      protocolVersion: 1,
+      kind: 'request',
+      requestId: createRandomId('req'),
+      type: 'session/start',
+      payload: { windowId: 7 },
+    };
+    port.emit(start);
+    await settle();
+    const sessionId =
+      (
+        port.responses().find((r) => r.requestId === start.requestId)?.['data'] as {
+          sessionId?: string;
+        }
+      )?.sessionId ?? '';
+
+    const req = {
+      protocolVersion: 1,
+      kind: 'request',
+      requestId: createRandomId('req'),
+      type: 'assets/get-inventory',
+      payload: { sessionId },
+    };
+    port.emit(req);
+    await settle();
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- vitest mock assertion
+    expect(contentClient.getAssetInventory).toHaveBeenCalledWith(101, sessionId);
+    expect(port.responses().find((r) => r.requestId === req.requestId)).toMatchObject({
+      ok: true,
+      data: { inventory: { scannedElements: 0, truncated: false, assets: [] } },
+    });
+  });
+
   it('routes design inventory requests to content', async () => {
     const { manager, port, contentClient } = makeManager();
     manager.handlePanelPort(port);
